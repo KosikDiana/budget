@@ -19,7 +19,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 Onest,system-ui,sans-s
 .lab{display:flex;justify-content:space-between;align-items:center}.lab button{background:light-dark(#ffffffb3,#ffffff14);font-size:15px}h1{text-align:left!important}.mon h2{margin:0}.mon{margin-top:20px!important;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -10px}
 h1{font-size:18px;font-weight:600;margin:0;text-align:center}
 .big{font-size:clamp(44px,14vw,64px);line-height:1.05;font-weight:700;letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
-.top p{margin:0}#must{margin-top:10px!important;background:light-dark(#ffffffb3,#ffffff14);border-radius:12px;padding:10px 12px;font-weight:600}.eq{margin:12px 0 0;border-top:1px solid light-dark(#1b2c3826,#ffffff2e);padding-top:8px}.eq div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.eq dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.eq:empty{display:none}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 10px}.three div{background:var(--mint);color:var(--on);border-radius:12px;padding:8px 10px}#carry{margin-top:8px!important;padding-top:8px;border-top:1px solid light-dark(#1b2c3826,#ffffff2e)}#carry:empty{display:none}.three dt{font-size:14px}.three dd{margin:0;font-weight:600;font-size:clamp(14px,4.1vw,18px);font-variant-numeric:tabular-nums}
+.top p{margin:0}#must{margin-top:10px!important;background:light-dark(#ffffffb3,#ffffff14);border-radius:12px;padding:10px 12px;font-weight:600}#can{margin-top:12px;background:light-dark(#ffffffb3,#ffffff14);border-radius:12px;padding:10px 12px}#can div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:2px 0}#can div b{font-size:20px;font-variant-numeric:tabular-nums}#can .big2 b{font-size:26px}#can small{display:block;margin-top:4px}.eq{margin:12px 0 0;border-top:1px solid light-dark(#1b2c3826,#ffffff2e);padding-top:8px}.eq div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.eq dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.eq:empty{display:none}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 10px}.three div{background:var(--mint);color:var(--on);border-radius:12px;padding:8px 10px}#carry{margin-top:8px!important;padding-top:8px;border-top:1px solid light-dark(#1b2c3826,#ffffff2e)}#carry:empty{display:none}.three dt{font-size:14px}.three dd{margin:0;font-weight:600;font-size:clamp(14px,4.1vw,18px);font-variant-numeric:tabular-nums}
 h2{font-size:20px;line-height:1.2;margin:28px 0 10px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px;padding:8px 12px}
@@ -65,6 +65,7 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
 <header class="top"><div class="in">
   <div class="lab"><h1 id="lab">Сейчас на картах</h1><button id="balb">Изменить</button></div><div class="big" id="left">…</div>
   <p id="hint"></p>
+  <div id="can" hidden></div>
   <dl class="eq" id="eq"></dl>
   <p id="must" hidden></p>
 </div></header>
@@ -187,6 +188,20 @@ function draw(){
  const cc=S.cats?.credit,need=cc&&!cc.hidden?N(cc.p1)+N(cc.p2):0,cpaid=LC.some(t=>isOut(t)&&t.cat==='credit'),hold=need&&!cpaid&&nx.getMonth()!==mo?need:0,free=card===null?0:r2(card-hold);
  $('must').hidden=!need||card===null;$('must').textContent='Кредит: в конце '+MG[cpaid?(mo+1)%12:mo]+' нужно '+$$(need);
  $('hint').textContent=!B?'Нажмите «Изменить» и впишите, сколько сейчас на картах.':card===null?'':'Ещё '+dn+(hold?', свободно '+$$(free)+' без кредита':'');
+ // сколько можно тратить: счета и кредит отложены, остальное делим по дням до 1-й и до 2-й ЗП
+ const FIX=['rent','phone','net','ins'],unpaid=T=>FIX.reduce((a,id)=>{const c=S.cats?.[id];return !c||c.hidden?a:a+Math.max(0,N(c.p1)+N(c.p2)-T.filter(t=>isOut(t)&&t.cat===id).reduce((x,t)=>x+N(t.amount),0))},0),f10=v=>Math.floor((v+.001)/10)*10;
+ let can=[];
+ if(card!==null&&tx[cm()]&&pd.length===2&&N(S.pay?.p1)&&N(S.pay?.p2)){
+  const same=nx.getMonth()===mo,first=nx.getDate()<=pd[0][1]+3,n0=now.getDate();
+  if(first){const end=new Date(nx.getFullYear(),nx.getMonth(),pd[1][1]),d2=Math.round((end-nx)/864e5),late=!same&&!got(0,pd[1])?N(S.pay.p2):0,
+    // лимит ставим в начале периода (последняя ЗП или сверка) и дальше просто вычитаем из него траты
+    after=balTx.list.filter(t=>!wait(t)&&(t.date>B.date||t.date===B.date&&N(t.ts)>N(B.ts))),st=late?today():after.filter(isPay).map(t=>t.date).sort().pop()||B.date,
+    used=after.filter(t=>isOut(t)&&t.date>=st&&t.cat!=='credit'&&!FIX.includes(t.cat)).reduce((a,t)=>a+N(t.amount),0),d1=Math.round((nx-new Date(+st.slice(0,4),+st.slice(5,7)-1,+st.slice(8)))/864e5),
+    pool=f10(card+used-hold+late+N(S.pay.p1)-unpaid(same?LC:[])),lim=f10(pool*d1/(d1+d2)),a1=Math.min(lim-used,card+late-hold),a=Math.max(0,Math.floor(a1)),b2=Math.floor(pool-lim+Math.min(0,a1));
+   can=[['До '+nx.getDate()+' '+MG[nx.getMonth()],a],['С '+nx.getDate()+' до '+end.getDate()+' '+MG[end.getMonth()],b2]]}
+  else can=[['До '+rtx(pd[1].join('-'))+' '+MG[nx.getMonth()],f10(card+(got(0,pd[0])?0:N(S.pay.p1))-unpaid(LC))]]}
+ $('can').hidden=!can.length;if(can.length){$('hint').textContent='Ещё '+dn;
+  $('can').innerHTML='<b>Можно потратить</b>'+can.map(([n,v],k)=>`<div class="${k?'':'big2'}"><span>${n}</span><b>${v<0?'не хватает ':''}$${Math.abs(v).toLocaleString('en-US')}</b></div>`).join('')+'<small>Квартира, счета и кредит уже вычтены.</small>'}
  // из чего сложилась сумма: остаток прошлого месяца + пришло − потрачено
  const sum=f=>LC.filter(f).reduce((a,t)=>a+N(t.amount),0),mi1=sum(t=>t.kind==='in'&&!wait(t)),mr=sum(t=>t.kind==='in'&&!wait(t)&&!isPay(t)),mc=sum(t=>isOut(t)&&t.cat==='credit'),mo1=sum(isOut)-mc,mw=sum(t=>t.kind==='work'&&!t.back);
  $('eq').innerHTML=card===null||!tx[cm()]?'':[['Осталось с '+MG[mi(shift(cm(),-1))],r2(card-mi1+mo1+mc+mw),''],['Пришла ЗП в '+MP[mi(cm())],r2(mi1-mr),'+'],...(mr?[['Возвраты и другое',mr,'+']]:[]),['Потрачено в '+MP[mi(cm())],mo1,'−'],...(mc?[['Кредит ('+MN[mi(cm())].toLowerCase()+')',mc,'−']]:[]),...(mw?[['Рабочее, ждём возврата',mw,'−']]:[])].map(([n,v,s])=>`<div><dt>${n}</dt><dd>${v?s:''}${$$(v)}</dd></div>`).join('');
