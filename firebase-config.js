@@ -1,0 +1,1 @@
+window.FB={apiKey:"AIzaSyDZHWl22eGgecKiAff_te-ut_WTJ0TMnkU",authDomain:"budget-1cb87.firebaseapp.com",projectId:"budget-1cb87",storageBucket:"budget-1cb87.firebasestorage.app",messagingSenderId:"679849996222",appId:"1:679849996222:web:8822857d6f89b9ba6fd3ef"};
