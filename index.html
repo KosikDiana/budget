@@ -19,7 +19,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 Onest,system-ui,sans-s
 .mon{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -10px}
 h1{font-size:18px;font-weight:600;margin:0;text-align:center}
 .big{font-size:clamp(44px,14vw,64px);line-height:1.05;font-weight:700;letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
-.top p{margin:0}.two{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:8px!important}
+.top p{margin:0}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 10px}.three div{background:light-dark(#ffffffb3,#ffffff14);border-radius:12px;padding:8px 10px}.three dt{font-size:14px}.three dd{margin:0;font-weight:600;font-size:clamp(14px,4.1vw,18px);font-variant-numeric:tabular-nums}
 h2{font-size:20px;line-height:1.2;margin:28px 0 10px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px;padding:8px 12px}
@@ -63,7 +63,8 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
 <header class="top"><div class="in">
   <div class="mon"><button class="arr" id="prev" aria-label="Предыдущий месяц">‹</button><h1 id="mname">Бюджет</h1><button class="arr" id="next" aria-label="Следующий месяц">›</button></div>
   <p id="lab">Осталось</p><div class="big" id="left">…</div>
-  <p class="two"><span id="got"></span><span id="spent"></span></p>
+  <dl class="three"><div><dt>ЗП</dt><dd id="got"></dd></div><div><dt>Траты</dt><dd id="spent"></dd></div><div><dt>Кредит</dt><dd id="cred"></dd></div></dl>
+  <p id="wt"></p>
   <p id="hint"></p>
 </div></header>
 
@@ -86,7 +87,7 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
     <h2 id="dayh">Сегодня</h2><ul id="day"></ul>
   </section>
 
-  <section id="s-month" hidden><h2 id="mh">По категориям</h2><p class="mut">Нажмите на категорию, чтобы увидеть траты.</p><ul id="bars"></ul><div id="work" hidden></div><button id="past" style="margin-top:16px;width:100%;background:var(--soft)"></button></section>
+  <section id="s-month" hidden><h2 id="mh">По категориям</h2><p class="mut">Нажмите на строку, чтобы увидеть записи.</p><ul id="bars"></ul><div id="work" hidden></div><button id="past" style="margin-top:16px;width:100%;background:var(--soft)"></button></section>
 
   <section id="s-plan" hidden>
     <h2>План на месяц</h2>
@@ -157,27 +158,27 @@ const line=t=>{const i=t.kind==='in',s=[t.date?dname(t.date):MN[mi(t.month)].toL
 
 function draw(){
  if(!S)return;
- const L=list(month),ready=!!tx[month],inn=L.filter(t=>t.kind==='in'&&!wait(t)).reduce((a,t)=>a+N(t.amount),0),exp=L.filter(wait).reduce((a,t)=>a+N(t.amount),0),out=L.filter(isOut).reduce((a,t)=>a+N(t.amount),0),left=r2(inn-out),cur=month===today().slice(0,7);
+ const L=list(month),ready=!!tx[month],inn=L.filter(t=>t.kind==='in'&&!wait(t)).reduce((a,t)=>a+N(t.amount),0),exp=L.filter(wait).reduce((a,t)=>a+N(t.amount),0),out=L.filter(isOut).reduce((a,t)=>a+N(t.amount),0),cr=L.filter(t=>isOut(t)&&t.cat==='credit').reduce((a,t)=>a+N(t.amount),0),left=r2(inn-out),cur=month===today().slice(0,7);
  $('mname').textContent=mname(month);$('left').textContent=ready?$$(left):'…';
  $('lab').textContent=left<0&&ready?'Потрачено больше, чем пришло':'Осталось в '+MP[mi(month)];
- $('got').textContent='Пришло в '+MP[mi(month)]+' '+$$(inn);$('spent').textContent='Потрачено в '+MP[mi(month)]+' '+$$(out)+(exp?' · Ещё ждём '+$$(exp):'');
+ $('got').textContent=$$(inn);$('spent').textContent=$$(out-cr);$('cred').textContent=$$(cr);$('wt').textContent=exp?'Ещё ждём '+$$(exp):'';
  const now=new Date(),y=now.getFullYear(),mo=now.getMonth(),t0=new Date(y,mo,now.getDate()),pd=[S.pay?.d1,S.pay?.d2].map(rng).filter(Boolean),got=(k,v)=>!k&&L.some(t=>t.kind==='in'&&t.date&&!wait(t)&&+t.date.slice(8)>=v[0]-3),cand=[0,1].flatMap(k=>pd.filter(v=>!got(k,v)||v[1]<now.getDate()).map(v=>[new Date(y,mo+k,Math.min(v[1],new Date(y,mo+k+1,0).getDate())),v])).filter(v=>v[0]>t0).sort((a,b)=>a[0]-b[0])[0],wt=L.filter(wait).map(t=>t.date).sort()[0],nx=cur&&wt?new Date(+wt.slice(0,4),+wt.slice(5,7)-1,+wt.slice(8)):cand?.[0]||new Date(y,mo+1,1),days=Math.round((nx-t0)/864e5);
  const till=(pd.length||wt?'До ЗП '+(cur&&wt||!cand?nx.getDate():rtx(cand[1].join('-')))+' '+MG[nx.getMonth()]:'До конца месяца')+' '+days+' '+(days===1?'день':days<5?'дня':'дней');
  $('hint').textContent=!ready?'':cur&&!inn?'Запишите ЗП: «Записать» → «Доход».':cur?till+(left>0?': можно по '+$$(Math.floor(left/days*100)/100)+' в день.':'.'):'';
  for(const b of ['prev','next'])$(b).style.visibility=cur?'hidden':'visible';
- $('mh').textContent=MN[mi(month)]+' по категориям';$('past').textContent=cur?'Посмотреть '+MN[mi(shift(month,-1))].toLowerCase():'Вернуться в '+MN[mi(cm())].toLowerCase();
+ $('mh').textContent=MN[mi(month)];$('past').textContent=cur?'Посмотреть '+MN[mi(shift(month,-1))].toLowerCase():'Вернуться в '+MN[mi(cm())].toLowerCase();
  const C=cats();
  $('cats').innerHTML=C.map(c=>`<button type="button" data-c="${esc(c.id)}" aria-pressed="${c.id===cat}">${esc(c.name)}</button>`).join('');
  $('who').innerHTML=Object.entries(ppl()).map(([k,n])=>`<button type="button" data-w="${esc(k)}" aria-pressed="${k===who}">${esc(n)}</button>`).join('');
  if(!dirtyDate)$('date').value=today();
- const d=$('date').value||today(),D=list(d.slice(0,7)).filter(t=>t.date===d),ds=D.filter(isOut).reduce((a,t)=>a+N(t.amount),0);
+ const d=$('date').value||today(),D=list(d.slice(0,7)).filter(t=>t.date===d),ds=D.filter(t=>isOut(t)&&t.cat!=='credit').reduce((a,t)=>a+N(t.amount),0);
  $('dayh').textContent=dname(d)+(ds?': '+$$(ds):'');
  $('day').innerHTML=D.map(line).join('')||'<li class="mut">Пока нет записей. Введите сумму и выберите категорию.</li>';
  // месяц
  const known=new Set(C.map(c=>c.id)),extra=[...new Set(L.filter(t=>isOut(t)&&!known.has(t.cat)).map(t=>t.cat))].map(id=>({id,name:cname(id),lim:0}));
  const rows=[...C,...extra].map(c=>({...c,tx:L.filter(t=>isOut(t)&&t.cat===c.id)})).map(c=>({...c,s:r2(c.tx.reduce((a,t)=>a+N(t.amount),0))}));
- const row=(id,n,s,lim,T)=>{const o=lim&&s>lim;return `<li><button class="row ${o?'over':''}" data-o="${esc(id)}" aria-expanded="${open===id}"><span><b>${esc(n)}</b><span class="num">${$$(s)}${lim?' из '+$$(lim):''}</span></span>${lim?`<i class="bar"><i style="width:${Math.min(100,s/lim*100)}%"></i></i><small class="mut">${o?'Больше плана на '+$$(s-lim):'Ещё можно '+$$(lim-s)}</small>`:id==='_in'?'':'<small class="mut">Без лимита</small>'}</button>${open===id?`<ul class="sub">${T.map(line).join('')||'<li class="mut">Нет записей</li>'}</ul>`:''}</li>`};
- $('bars').innerHTML=row('_in','Доход',inn,0,L.filter(t=>t.kind==='in'))+rows.map(c=>row(c.id,c.name,c.s,c.lim,c.tx)).join('');
+ const row=(id,n,s,lim,T)=>{const o=lim&&s>lim;return `<li><button class="row ${o?'over':''}" data-o="${esc(id)}" aria-expanded="${open===id}"><span><b>${esc(n)}</b><span class="num">${$$(s)}${lim?' из '+$$(lim):''}</span></span>${lim?`<i class="bar"><i style="width:${Math.min(100,s/lim*100)}%"></i></i><small class="mut">${o?'Больше плана на '+$$(s-lim):(id==='credit'?'Осталось заплатить ':'Ещё можно ')+$$(lim-s)}</small>`:id==='_in'?'':'<small class="mut">Без лимита</small>'}</button>${open===id?`<ul class="sub">${T.map(line).join('')||'<li class="mut">Нет записей</li>'}</ul>`:''}</li>`};
+ $('bars').innerHTML='<li><h2>ЗП</h2></li>'+row('_in','Пришло',inn,0,L.filter(t=>t.kind==='in'))+'<li><h2>Траты</h2></li>'+rows.filter(c=>c.id!=='credit').map(c=>row(c.id,c.name,c.s,c.lim,c.tx)).join('')+rows.filter(c=>c.id==='credit').map(c=>'<li><h2>Кредит</h2></li>'+row(c.id,'Заплатили',c.s,c.lim,c.tx)).join('');
  const W=L.filter(t=>t.kind==='work'),ow=W.filter(t=>!t.back).reduce((a,t)=>a+N(t.amount),0);
  $('work').hidden=!W.length;$('work').innerHTML='<h2>Рабочее, не в бюджете</h2><p class="mut">'+(ow?'Ждём возврата: '+$$(ow):'Всё вернули.')+'</p><ul>'+W.map(line).join('')+'</ul>';
  // план
