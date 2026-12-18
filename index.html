@@ -147,6 +147,9 @@ const list=m=>tx[m]||[];
 const sub=m=>{if(subs[m]||!db)return;subs[m]=db.collection('tx').where('month','==',m).limit(1000).onSnapshot(q=>{tx[m]=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||N(b.ts)-N(a.ts));draw()},()=>toast('Нет связи с данными. Обновите страницу.'))};
 
 // доход с будущей датой ещё не пришёл и в остаток не входит
+// «20» или «18-20» → [18,20]
+const rng=v=>{const m=(String(v??'').match(/\d+/g)||[]).map(Number).filter(n=>n>=1&&n<=31);return m.length?[m[0],Math.max(m[0],m[1]||m[0])]:null};
+const rtx=v=>{const a=rng(v);return a?a[0]===a[1]?a[0]+'':a[0]+'–'+a[1]:''};
 const isOut=t=>t.kind!=='in'&&t.kind!=='work';
 const wait=t=>t.kind==='in'&&!!t.date&&t.date>today();
 const line=t=>{const i=t.kind==='in',s=[t.date?dname(t.date):MN[mi(t.month)].toLowerCase(),wait(t)?'ещё не пришло':'',t.kind==='work'?(t.back?'вернули':'ждём возврата'):i?'':t.memo,ppl()[t.who]].filter(Boolean).join(' · ');
@@ -158,8 +161,8 @@ function draw(){
  $('mname').textContent=mname(month);$('left').textContent=ready?$$(left):'…';
  $('lab').textContent=left<0&&ready?'Потрачено больше, чем пришло':'Осталось в '+MP[mi(month)];
  $('got').textContent='Пришло в '+MP[mi(month)]+' '+$$(inn);$('spent').textContent='Потрачено в '+MP[mi(month)]+' '+$$(out)+(exp?' · Ещё ждём '+$$(exp):'');
- const now=new Date(),y=now.getFullYear(),mo=now.getMonth(),t0=new Date(y,mo,now.getDate()),pd=[S.pay?.d1,S.pay?.d2].map(N).filter(v=>v>=1),wt=L.filter(wait).map(t=>t.date).sort()[0],nx=cur&&wt?new Date(+wt.slice(0,4),+wt.slice(5,7)-1,+wt.slice(8)):[0,1].flatMap(k=>pd.map(v=>new Date(y,mo+k,Math.min(v,new Date(y,mo+k+1,0).getDate())))).filter(v=>v>t0).sort((a,b)=>a-b)[0]||new Date(y,mo+1,1),days=Math.round((nx-t0)/864e5);
- const till=(pd.length||wt?'До ЗП '+nx.getDate()+' '+MG[nx.getMonth()]:'До конца месяца')+' '+days+' '+(days===1?'день':days<5?'дня':'дней');
+ const now=new Date(),y=now.getFullYear(),mo=now.getMonth(),t0=new Date(y,mo,now.getDate()),pd=[S.pay?.d1,S.pay?.d2].map(rng).filter(Boolean),got=(k,v)=>!k&&L.some(t=>t.kind==='in'&&t.date&&!wait(t)&&+t.date.slice(8)>=v[0]-3),cand=[0,1].flatMap(k=>pd.filter(v=>!got(k,v)||v[1]<now.getDate()).map(v=>[new Date(y,mo+k,Math.min(v[1],new Date(y,mo+k+1,0).getDate())),v])).filter(v=>v[0]>t0).sort((a,b)=>a[0]-b[0])[0],wt=L.filter(wait).map(t=>t.date).sort()[0],nx=cur&&wt?new Date(+wt.slice(0,4),+wt.slice(5,7)-1,+wt.slice(8)):cand?.[0]||new Date(y,mo+1,1),days=Math.round((nx-t0)/864e5);
+ const till=(pd.length||wt?'До ЗП '+(cur&&wt||!cand?nx.getDate():rtx(cand[1].join('-')))+' '+MG[nx.getMonth()]:'До конца месяца')+' '+days+' '+(days===1?'день':days<5?'дня':'дней');
  $('hint').textContent=!ready?'':cur&&!inn?'Запишите ЗП: «Записать» → «Доход».':cur?till+(left>0?': можно по '+$$(Math.floor(left/days*100)/100)+' в день.':'.'):'';
  for(const b of ['prev','next'])$(b).style.visibility=cur?'hidden':'visible';
  $('mh').textContent=MN[mi(month)]+' по категориям';$('past').textContent=cur?'Посмотреть '+MN[mi(shift(month,-1))].toLowerCase():'Вернуться в '+MN[mi(cm())].toLowerCase();
@@ -180,10 +183,10 @@ function draw(){
  // план
  if(!$('s-plan').contains(document.activeElement)||document.activeElement.tagName!=='INPUT'){
   const s1=C.reduce((a,c)=>a+N(c.p1),0),s2=C.reduce((a,c)=>a+N(c.p2),0),p=S.pay||{};
-  const inp=(k,f,v,l)=>`<input id="p-${esc(k)}-${f}" data-p="${esc(k)}" data-f="${f}" inputmode="decimal" value="${N(v)||''}" placeholder="–" aria-label="${esc(l)}">`;
-  for(const k of [1,2])$('h'+k).textContent=N(p['d'+k])?'ЗП '+N(p['d'+k])+'-го':k+'-я ЗП';
+  const inp=(k,f,v,l)=>`<input id="p-${esc(k)}-${f}" data-p="${esc(k)}" data-f="${f}" inputmode="${f[0]==='d'?'text':'decimal'}" value="${f[0]==='d'?rtx(v):N(v)||''}" placeholder="–" aria-label="${esc(l)}">`;
+  for(const k of [1,2])$('h'+k).textContent=rtx(p['d'+k])?'ЗП '+rtx(p['d'+k])+'-го':k+'-я ЗП';
   $('plan').innerHTML=C.map(c=>`<div class="pl"><input class="n" id="p-${esc(c.id)}-name" data-p="${esc(c.id)}" data-f="name" value="${esc(c.name)}" aria-label="Название категории">${inp(c.id,'p1',c.p1,c.name+', с 1-й ЗП')}${inp(c.id,'p2',c.p2,c.name+', со 2-й ЗП')}</div>`).join('')
-  +`<div class="pl sum"><span>Всего трат</span><span class="num">${$$(s1)}</span><span class="num">${$$(s2)}</span></div><div class="pl"><span>ЗП</span>${inp('_pay','p1',p.p1,'1-я ЗП')}${inp('_pay','p2',p.p2,'2-я ЗП')}</div><div class="pl"><span>Число месяца</span>${inp('_pay','d1',p.d1,'Число 1-й ЗП')}${inp('_pay','d2',p.d2,'Число 2-й ЗП')}</div>`
+  +`<div class="pl sum"><span>Всего трат</span><span class="num">${$$(s1)}</span><span class="num">${$$(s2)}</span></div><div class="pl"><span>ЗП</span>${inp('_pay','p1',p.p1,'1-я ЗП')}${inp('_pay','p2',p.p2,'2-я ЗП')}</div><div class="pl"><span>Приходит (число)</span>${inp('_pay','d1',p.d1,'Число 1-й ЗП')}${inp('_pay','d2',p.d2,'Число 2-й ЗП')}</div>`
   +[['Останется',N(p.p1)-s1,N(p.p2)-s2]].map(([n,a,b])=>`<div class="pl"><b>${n}</b><span class="num ${a<0?'over':''}">${$$(a)}</span><span class="num ${b<0?'over':''}">${$$(b)}</span></div><p class="mut">За месяц останется ${$$(a+b)}.</p>`).join('');
   const T=N(S.loan?.total),paid=loanTx.list.reduce((a,t)=>a+N(t.amount),0),rest=Math.max(0,T-paid),lc=S.cats?.credit,pm=N(lc?.p1)+N(lc?.p2);
   $('loan').innerHTML=`<div class="row"><span><b>Осталось выплатить</b><span class="num">${$$(rest)}</span></span><i class="bar"><i style="width:${T?Math.min(100,paid/T*100):0}%"></i></i><small class="mut">Выплачено ${$$(paid)} из ${$$(T)}. ${rest&&pm?`По ${$$(pm)} в месяц: ещё ${Math.ceil(rest/pm)} мес., без учёта процентов.`:''}</small></div>`;
@@ -232,7 +235,8 @@ $('e-x').onclick=()=>$('ed').close();
 
 const set=d=>safe('settings',()=>db.doc('settings/main').update(d));
 $('s-plan').addEventListener('change',e=>{const i=e.target,f=i.dataset.f;
- if(i.dataset.p){const v=f==='name'?i.value.trim():i.value.trim()?parse(i.value):0;
+ if(i.dataset.p&&f[0]==='d'){if(i.value.trim()&&!rng(i.value)){toast('Напишите число или промежуток, например 18-20');return}set({pay:{[f]:rtx(i.value)}})}
+ else if(i.dataset.p){const v=f==='name'?i.value.trim():i.value.trim()?parse(i.value):0;
   if(f==='name'&&!v){const c=S.cats[i.dataset.p];set({cats:{[i.dataset.p]:{hidden:true}}}).then(k=>k&&toast('Категория убрана',()=>set({cats:{[i.dataset.p]:{hidden:false,name:c.name}}})));return}
   if(f!=='name'&&!(v>=0)){toast('Введите число');return}
   set(i.dataset.p==='_pay'?{pay:{[f]:v}}:{cats:{[i.dataset.p]:{[f]:v}}})}
