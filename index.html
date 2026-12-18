@@ -180,7 +180,7 @@ function draw(){
  // кредит платят в конце месяца: напоминаем всегда, а после последней ЗП месяца откладываем из свободных денег
  const cc=S.cats?.credit,need=cc&&!cc.hidden?N(cc.p1)+N(cc.p2):0,cpaid=LC.some(t=>isOut(t)&&t.cat==='credit'),hold=need&&!cpaid&&nx.getMonth()!==mo?need:0,free=card===null?0:r2(card-hold);
  $('must').hidden=!need||card===null;$('must').textContent='Кредит: в конце '+MG[cpaid?(mo+1)%12:mo]+' нужно '+$$(need);
- $('hint').textContent=!B?'Нажмите «Изменить» и впишите, сколько сейчас на картах.':card===null?'':'Ещё '+dn+(hold?', свободно '+$$(free)+' без кредита':'')+(free>0?', можно по '+$$(Math.floor(free/days*100)/100)+' в день':'');
+ $('hint').textContent=!B?'Нажмите «Изменить» и впишите, сколько сейчас на картах.':card===null?'':'Ещё '+dn+(hold?', свободно '+$$(free)+' без кредита':'');
  // из чего сложилась сумма: остаток прошлого месяца + пришло − потрачено
  const sum=f=>LC.filter(f).reduce((a,t)=>a+N(t.amount),0),mi1=sum(t=>t.kind==='in'&&!wait(t)),mc=sum(t=>isOut(t)&&t.cat==='credit'),mo1=sum(isOut)-mc,mw=sum(t=>t.kind==='work'&&!t.back);
  $('eq').innerHTML=card===null||!tx[cm()]?'':[['Осталось с '+MG[mi(shift(cm(),-1))],r2(card-mi1+mo1+mc+mw),''],['Пришла ЗП в '+MP[mi(cm())],mi1,'+'],['Потрачено в '+MP[mi(cm())],mo1,'−'],...(mc?[['Кредит',mc,'−']]:[]),...(mw?[['Рабочее, ждём возврата',mw,'−']]:[])].map(([n,v,s])=>`<div><dt>${n}</dt><dd>${v?s:''}${$$(v)}</dd></div>`).join('');
