@@ -61,7 +61,7 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
 </style>
 
 <header class="top"><div class="in">
-  <div class="lab"><h1 id="lab">Сейчас на карте</h1><button id="balb">Изменить</button></div><div class="big" id="left">…</div>
+  <div class="lab"><h1 id="lab">Сейчас на картах</h1><button id="balb">Изменить</button></div><div class="big" id="left">…</div>
   <p id="hint"></p>
 </div></header>
 
@@ -103,9 +103,10 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
 <div id="toast" role="status" hidden><span></span><button hidden>Отменить</button></div>
 
 <dialog id="bd"><form>
-  <h2>Сколько сейчас на карте?</h2>
-  <p class="mut" style="margin:0">Посмотрите в банке и впишите точную сумму. Дальше приложение считает от неё само.</p>
-  <label>Сумма<input id="b-amt" inputmode="decimal" placeholder="0.00"></label>
+  <h2>Сколько сейчас на картах?</h2>
+  <p class="mut" style="margin:0">Посмотрите в банке и впишите точные суммы. Дальше приложение считает само. Переводы между картами записывать не нужно.</p>
+  <label>Основная Visa<input id="b-amt" inputmode="decimal" placeholder="0.00"></label>
+  <label>CIBC (Костко)<input id="b-amt2" inputmode="decimal" placeholder="0.00"></label>
   <button class="go">Сохранить</button><button type="button" id="b-x">Закрыть</button>
 </form></dialog>
 
@@ -174,7 +175,7 @@ function draw(){
  $('left').textContent=card===null?(B?'…':'?'):$$(card);
  const pd=[S.pay?.d1,S.pay?.d2].map(rng).filter(Boolean),got=(k,v)=>!k&&LC.some(t=>t.kind==='in'&&t.date&&!wait(t)&&+t.date.slice(8)>=v[0]-3),cand=[0,1].flatMap(k=>pd.filter(v=>!got(k,v)||v[1]<now.getDate()).map(v=>[new Date(y,mo+k,Math.min(v[1],new Date(y,mo+k+1,0).getDate())),v])).filter(v=>v[0]>t0).sort((a,b)=>a[0]-b[0])[0],wt=LC.filter(wait).map(t=>t.date).sort()[0],nx=wt?new Date(+wt.slice(0,4),+wt.slice(5,7)-1,+wt.slice(8)):cand?.[0]||new Date(y,mo+1,1),days=Math.round((nx-t0)/864e5);
  const till=(pd.length||wt?'До ЗП '+(wt||!cand?nx.getDate():rtx(cand[1].join('-')))+' '+MG[nx.getMonth()]:'До конца месяца')+' '+days+' '+(days%10===1&&days!==11?'день':days%10>1&&days%10<5&&(days<10||days>20)?'дня':'дней');
- $('hint').textContent=!B?'Нажмите «Изменить» и впишите, сколько сейчас на карте.':card===null?'':till+(card>0?': можно по '+$$(Math.floor(card/days*100)/100)+' в день.':'.');
+ $('hint').textContent=!B?'Нажмите «Изменить» и впишите, сколько сейчас на картах.':card===null?'':till+(card>0?': можно по '+$$(Math.floor(card/days*100)/100)+' в день.':'.');
  for(const b of ['prev','next'])$(b).style.visibility=cur?'hidden':'visible';
  $('past').textContent=cur?'Посмотреть '+MN[mi(shift(month,-1))].toLowerCase():'Вернуться в '+MN[mi(cm())].toLowerCase();
  const C=cats();
@@ -244,8 +245,9 @@ $('ed').querySelector('form').onsubmit=async e=>{e.preventDefault();const a=pars
 $('e-del').onclick=async()=>{const t=edit;$('ed').close();if(await safe(t.id,()=>db.doc('tx/'+t.id).delete()))toast('Удалено',()=>safe(t.id,()=>db.doc('tx/'+t.id).set(strip(t))))};
 $('e-x').onclick=()=>$('ed').close();
 
-$('balb').onclick=()=>{$('b-amt').value='';$('bd').showModal()};$('b-x').onclick=()=>$('bd').close();
-$('bd').querySelector('form').onsubmit=e=>{e.preventDefault();const s=$('b-amt').value,a=parse(s)*(/^\s*[-−]/.test(s)?-1:1);if(!s.trim()||Number.isNaN(a)){$('b-amt').focus();return}const old=S.bal;$('bd').close();set({bal:{amount:a,date:today(),ts:Date.now()}}).then(k=>k&&toast('Сохранено: на карте '+$$(a),old&&(()=>set({bal:old}))))};
+$('balb').onclick=()=>{$('b-amt').value=$('b-amt2').value='';$('bd').showModal()};$('b-x').onclick=()=>$('bd').close();
+const money=s=>s.trim()?parse(s.replace(/^\s*[-−]/,''))*(/^\s*[-−]/.test(s)?-1:1):0;
+$('bd').querySelector('form').onsubmit=e=>{e.preventDefault();const s1=$('b-amt').value,s2=$('b-amt2').value,a=money(s1),c=money(s2);if(!s1.trim()||Number.isNaN(a)){$('b-amt').focus();return}if(Number.isNaN(c)){$('b-amt2').focus();return}const old=S.bal;$('bd').close();set({bal:{amount:r2(a+c),date:today(),ts:Date.now()}}).then(k=>k&&toast('Сохранено: на картах '+$$(a+c),old&&(()=>set({bal:old}))))};
 const set=d=>safe('settings',()=>db.doc('settings/main').update(d));
 $('s-plan').addEventListener('change',e=>{const i=e.target,f=i.dataset.f;
  if(i.dataset.p&&f[0]==='d'){if(i.value.trim()&&!rng(i.value)){toast('Напишите число или промежуток, например 18-20');return}set({pay:{[f]:rtx(i.value)}})}
