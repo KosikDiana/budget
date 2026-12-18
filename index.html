@@ -163,6 +163,9 @@ const subBal=d=>{if(!d||!db||balTx.from===d)return;balTx.off?.();balTx.from=d;ba
 const rng=v=>{const m=(String(v??'').match(/\d+/g)||[]).map(Number).filter(n=>n>=1&&n<=31);return m.length?[m[0],Math.max(m[0],m[1]||m[0])]:null};
 const rtx=v=>{const a=rng(v);return a?a[0]===a[1]?a[0]+'':a[0]+'–'+a[1]:''};
 const isOut=t=>t.kind!=='in'&&t.kind!=='work';
+// небольшой приход (возврат страховки) зарплатой не считаем
+const payMin=()=>{const a=[S.pay?.p1,S.pay?.p2].map(N).filter(v=>v>0);return a.length?Math.min(...a)/2:0};
+const isPay=t=>t.kind==='in'&&N(t.amount)>=payMin();
 const wait=t=>t.kind==='in'&&!!t.date&&t.date>today();
 const line=t=>{const i=t.kind==='in',s=[t.date?dname(t.date):MN[mi(t.month)].toLowerCase(),wait(t)?'ещё не пришло':'',t.kind==='work'?(t.back?'вернули':'ждём возврата'):i?'':t.memo,ppl()[t.who]].filter(Boolean).join(' · ');
  return `<li><button class="tx" data-tx="${esc(t.id)}" data-m="${esc(t.month)}"><span>${esc(i?t.memo||'Доход':t.kind==='work'?t.memo||'Рабочая трата':cname(t.cat))}<small>${esc(s)}</small></span><b>${i?'+':''}${$$(N(t.amount))}</b></button></li>`};
@@ -177,7 +180,7 @@ function draw(){
  const now=new Date(),y=now.getFullYear(),mo=now.getMonth(),t0=new Date(y,mo,now.getDate()),LC=list(cm());
  const card=B&&balTx.list?r2(N(B.amount)+balTx.list.filter(t=>!wait(t)&&(t.date>B.date||t.date===B.date&&N(t.ts)>N(B.ts))).reduce((a,t)=>a+(t.kind==='in'?1:t.kind==='work'&&t.back?0:-1)*N(t.amount),0)):null;
  $('left').textContent=card===null?(B?'…':'?'):$$(card);
- const pd=[S.pay?.d1,S.pay?.d2].map(rng).filter(Boolean),got=(k,v)=>!k&&LC.some(t=>t.kind==='in'&&t.date&&!wait(t)&&+t.date.slice(8)>=v[0]-3),cand=[0,1].flatMap(k=>pd.filter(v=>!got(k,v)||v[1]<now.getDate()).map(v=>[new Date(y,mo+k,Math.min(v[1],new Date(y,mo+k+1,0).getDate())),v])).filter(v=>v[0]>t0).sort((a,b)=>a[0]-b[0])[0],wt=LC.filter(wait).map(t=>t.date).sort()[0],nx=wt?new Date(+wt.slice(0,4),+wt.slice(5,7)-1,+wt.slice(8)):cand?.[0]||new Date(y,mo+1,1),days=Math.round((nx-t0)/864e5);
+ const pd=[S.pay?.d1,S.pay?.d2].map(rng).filter(Boolean),got=(k,v)=>!k&&LC.some(t=>isPay(t)&&t.date&&!wait(t)&&+t.date.slice(8)>=v[0]-3),cand=[0,1].flatMap(k=>pd.filter(v=>!got(k,v)||v[1]<now.getDate()).map(v=>[new Date(y,mo+k,Math.min(v[1],new Date(y,mo+k+1,0).getDate())),v])).filter(v=>v[0]>t0).sort((a,b)=>a[0]-b[0])[0],wt=LC.filter(t=>wait(t)&&isPay(t)).map(t=>t.date).sort()[0],nx=wt?new Date(+wt.slice(0,4),+wt.slice(5,7)-1,+wt.slice(8)):cand?.[0]||new Date(y,mo+1,1),days=Math.round((nx-t0)/864e5);
  const till=pd.length||wt?'до ЗП '+(wt||!cand?nx.getDate():rtx(cand[1].join('-')))+' '+MG[nx.getMonth()]:'до конца месяца',dn=days+' '+(days%10===1&&days!==11?'день':days%10>1&&days%10<5&&(days<10||days>20)?'дня':'дней');
  $('lab').textContent=card===null?'Сейчас на картах':'Осталось '+till;
  // кредит платят в конце месяца: напоминаем всегда, а после последней ЗП месяца откладываем из свободных денег
@@ -185,8 +188,8 @@ function draw(){
  $('must').hidden=!need||card===null;$('must').textContent='Кредит: в конце '+MG[cpaid?(mo+1)%12:mo]+' нужно '+$$(need);
  $('hint').textContent=!B?'Нажмите «Изменить» и впишите, сколько сейчас на картах.':card===null?'':'Ещё '+dn+(hold?', свободно '+$$(free)+' без кредита':'');
  // из чего сложилась сумма: остаток прошлого месяца + пришло − потрачено
- const sum=f=>LC.filter(f).reduce((a,t)=>a+N(t.amount),0),mi1=sum(t=>t.kind==='in'&&!wait(t)),mc=sum(t=>isOut(t)&&t.cat==='credit'),mo1=sum(isOut)-mc,mw=sum(t=>t.kind==='work'&&!t.back);
- $('eq').innerHTML=card===null||!tx[cm()]?'':[['Осталось с '+MG[mi(shift(cm(),-1))],r2(card-mi1+mo1+mc+mw),''],['Пришла ЗП в '+MP[mi(cm())],mi1,'+'],['Потрачено в '+MP[mi(cm())],mo1,'−'],...(mc?[['Кредит ('+MN[mi(cm())].toLowerCase()+')',mc,'−']]:[]),...(mw?[['Рабочее, ждём возврата',mw,'−']]:[])].map(([n,v,s])=>`<div><dt>${n}</dt><dd>${v?s:''}${$$(v)}</dd></div>`).join('');
+ const sum=f=>LC.filter(f).reduce((a,t)=>a+N(t.amount),0),mi1=sum(t=>t.kind==='in'&&!wait(t)),mr=sum(t=>t.kind==='in'&&!wait(t)&&!isPay(t)),mc=sum(t=>isOut(t)&&t.cat==='credit'),mo1=sum(isOut)-mc,mw=sum(t=>t.kind==='work'&&!t.back);
+ $('eq').innerHTML=card===null||!tx[cm()]?'':[['Осталось с '+MG[mi(shift(cm(),-1))],r2(card-mi1+mo1+mc+mw),''],['Пришла ЗП в '+MP[mi(cm())],r2(mi1-mr),'+'],...(mr?[['Возвраты и другое',mr,'+']]:[]),['Потрачено в '+MP[mi(cm())],mo1,'−'],...(mc?[['Кредит ('+MN[mi(cm())].toLowerCase()+')',mc,'−']]:[]),...(mw?[['Рабочее, ждём возврата',mw,'−']]:[])].map(([n,v,s])=>`<div><dt>${n}</dt><dd>${v?s:''}${$$(v)}</dd></div>`).join('');
  document.querySelector('.three').hidden=cur;
  for(const b of ['prev','next'])$(b).style.visibility=cur?'hidden':'visible';
  $('past').textContent=cur?'Посмотреть '+MN[mi(shift(month,-1))].toLowerCase():'Вернуться в '+MN[mi(cm())].toLowerCase();
