@@ -189,19 +189,25 @@ function draw(){
  const cc=S.cats?.credit,need=cc&&!cc.hidden?N(cc.p1)+N(cc.p2):0,cpaid=LC.some(t=>isOut(t)&&t.cat==='credit');
  $('must').hidden=!need||card===null;$('must').textContent='Кредит: в конце '+MG[cpaid?(mo+1)%12:mo]+' нужно '+$$(need);
  $('hint').textContent=!B?'Нажмите «Изменить» и впишите, сколько сейчас на картах.':card===null?'':'Д'+till.slice(1)+' ещё '+dn;
+ // траты от ЗП до ЗП: текущий период и прошлый. Записи без числа (старая таблица) относим к прошлому периоду своего месяца
+ const pm=shift(cm(),-1);sub(pm);
+ const L2=[...list(pm),...LC],late=pd.length===2&&(nx.getDate()<=pd[0][1]+3?nx.getMonth()!==mo&&!got(0,pd[1]):!got(0,pd[0])),pays=[...new Set(L2.filter(t=>isPay(t)&&t.date&&!wait(t)).map(t=>t.date))].sort(),
+  st=late?today():pays.at(-1)||cm()+'-01',curT=L2.filter(t=>isOut(t)&&t.date&&t.date>=st),old=L2.some(t=>isOut(t)&&!t.date&&t.month===st.slice(0,7)),ps=old?st.slice(0,7)+'-01':pays.filter(d=>d<st).at(-1)||'',
+  prevT=ps?L2.filter(t=>isOut(t)&&(t.date?t.date>=ps&&t.date<st:old&&t.month===ps.slice(0,7))):[],
+  tot=T=>T.filter(t=>t.cat!=='credit').reduce((a,t)=>a+N(t.amount),0),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),
+  span=(x,z)=>'Потрачено '+(x.slice(0,7)===z.slice(0,7)?+x.slice(8)+'–':+x.slice(8)+' '+MG[mi(x.slice(0,7))].slice(0,3)+' – ')+ +z.slice(8)+' '+(x.slice(0,7)===z.slice(0,7)?MG[mi(z.slice(0,7))]:MG[mi(z.slice(0,7))].slice(0,3));
  // на жизнь: план без квартиры, счетов и кредита, отдельно на каждый период между ЗП; ниже — когда и сколько придёт
  const show=card!==null&&pd.length===2&&N(S.pay?.p1)&&N(S.pay?.p2);$('can').hidden=$('inc').hidden=!show;
  if(show){
   const FIX=['rent','phone','net','ins','credit'],life=f=>cats().filter(c=>!FIX.includes(c.id)).reduce((x,c)=>x+N(c[f]),0),
    ym=(k,v)=>new Date(nx.getFullYear(),nx.getMonth()+k,v),a=pd[0][1],b=pd[1][1],dm=d=>d.getDate()+' '+MG[d.getMonth()],per=(x,z)=>'С '+(x.getMonth()===z.getMonth()?x.getDate():dm(x))+' до '+dm(z),first=nx.getDate()<=a+3,
-   late=first?nx.getMonth()!==mo&&!got(0,pd[1]):!got(0,pd[0]),after=balTx.list.filter(t=>!wait(t)&&(t.date>B.date||t.date===B.date&&N(t.ts)>N(B.ts))),st=late?today():after.filter(isPay).map(t=>t.date).sort().pop()||B.date,
-   used=after.filter(t=>isOut(t)&&t.date>=st&&!FIX.includes(t.cat)).reduce((x,t)=>x+N(t.amount),0),li=first?[life('p2'),life('p1')]:[life('p1'),life('p2')],
+   used=curT.filter(t=>!FIX.includes(t.cat)).reduce((x,t)=>x+N(t.amount),0),li=first?[life('p2'),life('p1')]:[life('p1'),life('p2')],
    row=(n,v)=>`<div><span>${n}</span><b>${v}</b></div>`;
-  $('can').innerHTML='<strong>На жизнь тратить не больше</strong>'+row('До '+dm(nx),$$(li[0]))+`<small class="${used>li[0]?'over':''}">${used>li[0]?'Потрачено '+$$(used)+', больше на '+$$(used-li[0]):'Уже потрачено '+$$(used)}</small>`+row(first?per(ym(0,a),ym(0,b)):per(ym(0,b),ym(1,a)),$$(li[1]))+'<small>Еда, бензин, кафе, подписки. Без квартиры, счетов и кредита.</small>';
+  $('can').innerHTML='<strong>На жизнь тратить не больше</strong>'+row('До '+dm(nx),$$(li[0]))+`<small class="${used>li[0]?'over':''}">${used>li[0]?'Потрачено '+$$(used)+', больше на '+$$(used-li[0]):'Уже потрачено на жизнь '+$$(used)}</small>`+row(first?per(ym(0,a),ym(0,b)):per(ym(0,b),ym(1,a)),$$(li[1]))+'<small>Еда, бензин, кафе, подписки. Без квартиры, счетов и кредита.</small>';
   $('inc').innerHTML='<strong>Придёт ЗП</strong>'+(first?[[ym(0,a),S.pay.p1],[ym(0,b),S.pay.p2]]:[[ym(0,b),S.pay.p2],[ym(1,a),S.pay.p1]]).map(([d,v])=>row(dm(d),'+'+$$(N(v)))).join('')}
  // из чего сложилась сумма: остаток прошлого месяца + пришло − потрачено
  const sum=f=>LC.filter(f).reduce((a,t)=>a+N(t.amount),0),mi1=sum(t=>t.kind==='in'&&!wait(t)),mr=sum(t=>t.kind==='in'&&!wait(t)&&!isPay(t)),mc=sum(t=>isOut(t)&&t.cat==='credit'),mo1=sum(isOut)-mc,mw=sum(t=>t.kind==='work'&&!t.back);
- $('eq').innerHTML=card===null||!tx[cm()]?'':[['Осталось с '+MG[mi(shift(cm(),-1))],r2(card-mi1+mo1+mc+mw),''],...(mr?[['Возвраты и другое',mr,'+']]:[]),['Потрачено в '+MP[mi(cm())],mo1,'−'],...(mc?[['Кредит ('+MN[mi(cm())].toLowerCase()+')',mc,'−']]:[]),...(mw?[['Рабочее, ждём возврата',mw,'−']]:[])].map(([n,v,s])=>`<div><dt>${n}</dt><dd>${v?s:''}${$$(v)}</dd></div>`).join('');
+ $('eq').innerHTML=card===null||!tx[cm()]?'':[['Осталось с '+MG[mi(shift(cm(),-1))],r2(card-mi1+mo1+mc+mw),''],...(mr?[['Возвраты и другое',mr,'+']]:[]),...(ps?[[span(ps,st),tot(prevT),'−']]:[]),[span(st,iso(nx)),tot(curT),'−'],...(mc?[['Кредит ('+MN[mi(cm())].toLowerCase()+')',mc,'−']]:[]),...(mw?[['Рабочее, ждём возврата',mw,'−']]:[])].map(([n,v,s])=>`<div><dt>${n}</dt><dd>${v?s:''}${$$(v)}</dd></div>`).join('');
  document.querySelector('.three').hidden=cur;
  for(const b of ['prev','next'])$(b).style.visibility=cur?'hidden':'visible';
  $('past').textContent=cur?'Посмотреть '+MN[mi(shift(month,-1))].toLowerCase():'Вернуться в '+MN[mi(cm())].toLowerCase();
