@@ -19,7 +19,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 Onest,system-ui,sans-s
 .lab{display:flex;justify-content:space-between;align-items:center}.lab button{background:light-dark(#ffffffb3,#ffffff14);font-size:15px}h1{text-align:left!important}.mon h2{margin:0}.mon{margin-top:20px!important;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -10px}
 h1{font-size:18px;font-weight:600;margin:0;text-align:center}
 .big{font-size:clamp(44px,14vw,64px);line-height:1.05;font-weight:700;letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
-.top p{margin:0}#must{margin-top:10px!important;background:light-dark(#ffffffb3,#ffffff14);border-radius:12px;padding:10px 12px;font-weight:600}#can{margin-top:12px;background:light-dark(#ffffffb3,#ffffff14);border-radius:12px;padding:10px 12px}#can div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:2px 0}#can div b{font-size:20px;font-variant-numeric:tabular-nums}#can small{display:block;margin-top:4px}.eq{margin:12px 0 0;border-top:1px solid light-dark(#1b2c3826,#ffffff2e);padding-top:8px}.eq div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.eq dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.eq:empty{display:none}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 10px}.three div{background:var(--mint);color:var(--on);border-radius:12px;padding:8px 10px}#carry{margin-top:8px!important;padding-top:8px;border-top:1px solid light-dark(#1b2c3826,#ffffff2e)}#carry:empty{display:none}.three dt{font-size:14px}.three dd{margin:0;font-weight:600;font-size:clamp(14px,4.1vw,18px);font-variant-numeric:tabular-nums}
+.top p{margin:0}#must{margin-top:10px!important;background:light-dark(#ffffffb3,#ffffff14);border-radius:12px;padding:10px 12px;font-weight:600}.can{margin-top:12px;background:light-dark(#ffffffb3,#ffffff14);border-radius:12px;padding:10px 12px}.can div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:2px 0}.can+.can{margin-top:8px}.can#inc div b{font-size:17px}.can div b{font-size:20px;font-variant-numeric:tabular-nums}.can small{display:block;margin-top:4px}.eq{margin:12px 0 0;border-top:1px solid light-dark(#1b2c3826,#ffffff2e);padding-top:8px}.eq div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.eq dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.eq:empty{display:none}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 10px}.three div{background:var(--mint);color:var(--on);border-radius:12px;padding:8px 10px}#carry{margin-top:8px!important;padding-top:8px;border-top:1px solid light-dark(#1b2c3826,#ffffff2e)}#carry:empty{display:none}.three dt{font-size:14px}.three dd{margin:0;font-weight:600;font-size:clamp(14px,4.1vw,18px);font-variant-numeric:tabular-nums}
 h2{font-size:20px;line-height:1.2;margin:28px 0 10px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px;padding:8px 12px}
@@ -65,7 +65,8 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
 <header class="top"><div class="in">
   <div class="lab"><h1 id="lab">Сейчас на картах</h1><button id="balb">Изменить</button></div><div class="big" id="left">…</div>
   <p id="hint"></p>
-  <div id="can" hidden></div>
+  <div class="can" id="can" hidden></div>
+  <div class="can" id="inc" hidden></div>
   <dl class="eq" id="eq"></dl>
   <p id="must" hidden></p>
 </div></header>
@@ -183,17 +184,21 @@ function draw(){
  $('left').textContent=card===null?(B?'…':'?'):$$(card);
  const pd=[S.pay?.d1,S.pay?.d2].map(rng).filter(Boolean),got=(k,v)=>!k&&LC.some(t=>isPay(t)&&t.date&&!wait(t)&&+t.date.slice(8)>=v[0]-3),cand=[0,1].flatMap(k=>pd.filter(v=>!got(k,v)||v[1]<now.getDate()).map(v=>[new Date(y,mo+k,Math.min(v[1],new Date(y,mo+k+1,0).getDate())),v])).filter(v=>v[0]>t0).sort((a,b)=>a[0]-b[0])[0],wt=LC.filter(t=>wait(t)&&isPay(t)).map(t=>t.date).sort()[0],nx=wt?new Date(+wt.slice(0,4),+wt.slice(5,7)-1,+wt.slice(8)):cand?.[0]||new Date(y,mo+1,1),days=Math.round((nx-t0)/864e5);
  const till=pd.length||wt?'до ЗП '+(wt||!cand?nx.getDate():rtx(cand[1].join('-')))+' '+MG[nx.getMonth()]:'до конца месяца',dn=days+' '+(days%10===1&&days!==11?'день':days%10>1&&days%10<5&&(days<10||days>20)?'дня':'дней');
- $('lab').textContent=card===null?'Сейчас на картах':'Можно потратить';
+ $('lab').textContent='Сейчас на картах';
  // кредит платят в конце месяца: напоминаем всегда, а после последней ЗП месяца откладываем из свободных денег
  const cc=S.cats?.credit,need=cc&&!cc.hidden?N(cc.p1)+N(cc.p2):0,cpaid=LC.some(t=>isOut(t)&&t.cat==='credit');
  $('must').hidden=!need||card===null;$('must').textContent='Кредит: в конце '+MG[cpaid?(mo+1)%12:mo]+' нужно '+$$(need);
- $('hint').textContent=!B?'Нажмите «Изменить» и впишите, сколько сейчас на картах.':card===null?'':'До'+till.replace('до ЗП','').replace('до','')+', ещё '+dn;
- // следующие периоды: сколько придёт с каждой ЗП. Заранее ничего не вычитаем, всё списывается один раз — когда записали трату
- let can=[];
- if(card!==null&&pd.length===2&&N(S.pay?.p1)&&N(S.pay?.p2)){
-  const ym=(d,k,v)=>new Date(d.getFullYear(),d.getMonth()+k,v),a=pd[0][1],b=pd[1][1],dm=d=>d.getDate()+' '+MG[d.getMonth()],per=(x,y)=>'С '+(x.getMonth()===y.getMonth()?x.getDate():dm(x))+' до '+dm(y),first=nx.getDate()<=a+3;
-  can=first?[[per(ym(nx,0,a),ym(nx,0,b)),S.pay.p1],[per(ym(nx,0,b),ym(nx,1,a)),S.pay.p2]]:[[per(ym(nx,0,b),ym(nx,1,a)),S.pay.p2],[per(ym(nx,1,a),ym(nx,1,b)),S.pay.p1]]}
- $('can').hidden=!can.length;$('can').innerHTML=can.map(([n,v])=>`<div><span>${n}</span><b>${$$(N(v))}</b></div>`).join('')+'<small>Придёт с ЗП. Остаток переходит дальше.</small>';
+ $('hint').textContent=!B?'Нажмите «Изменить» и впишите, сколько сейчас на картах.':card===null?'':'Д'+till.slice(1)+' ещё '+dn;
+ // на жизнь: план без квартиры, счетов и кредита, отдельно на каждый период между ЗП; ниже — когда и сколько придёт
+ const show=card!==null&&pd.length===2&&N(S.pay?.p1)&&N(S.pay?.p2);$('can').hidden=$('inc').hidden=!show;
+ if(show){
+  const FIX=['rent','phone','net','ins','credit'],life=f=>cats().filter(c=>!FIX.includes(c.id)).reduce((x,c)=>x+N(c[f]),0),
+   ym=(k,v)=>new Date(nx.getFullYear(),nx.getMonth()+k,v),a=pd[0][1],b=pd[1][1],dm=d=>d.getDate()+' '+MG[d.getMonth()],per=(x,z)=>'С '+(x.getMonth()===z.getMonth()?x.getDate():dm(x))+' до '+dm(z),first=nx.getDate()<=a+3,
+   late=first?nx.getMonth()!==mo&&!got(0,pd[1]):!got(0,pd[0]),after=balTx.list.filter(t=>!wait(t)&&(t.date>B.date||t.date===B.date&&N(t.ts)>N(B.ts))),st=late?today():after.filter(isPay).map(t=>t.date).sort().pop()||B.date,
+   used=after.filter(t=>isOut(t)&&t.date>=st&&!FIX.includes(t.cat)).reduce((x,t)=>x+N(t.amount),0),li=first?[life('p2'),life('p1')]:[life('p1'),life('p2')],
+   row=(n,v)=>`<div><span>${n}</span><b>${v}</b></div>`;
+  $('can').innerHTML='<strong>На жизнь тратить не больше</strong>'+row('До '+dm(nx),$$(li[0]))+`<small class="${used>li[0]?'over':''}">${used>li[0]?'Потрачено '+$$(used)+', больше на '+$$(used-li[0]):'Уже потрачено '+$$(used)}</small>`+row(first?per(ym(0,a),ym(0,b)):per(ym(0,b),ym(1,a)),$$(li[1]))+'<small>Еда, бензин, кафе, подписки. Без квартиры, счетов и кредита.</small>';
+  $('inc').innerHTML='<strong>Придёт ЗП</strong>'+(first?[[ym(0,a),S.pay.p1],[ym(0,b),S.pay.p2]]:[[ym(0,b),S.pay.p2],[ym(1,a),S.pay.p1]]).map(([d,v])=>row(dm(d),'+'+$$(N(v)))).join('')}
  // из чего сложилась сумма: остаток прошлого месяца + пришло − потрачено
  const sum=f=>LC.filter(f).reduce((a,t)=>a+N(t.amount),0),mi1=sum(t=>t.kind==='in'&&!wait(t)),mr=sum(t=>t.kind==='in'&&!wait(t)&&!isPay(t)),mc=sum(t=>isOut(t)&&t.cat==='credit'),mo1=sum(isOut)-mc,mw=sum(t=>t.kind==='work'&&!t.back);
  $('eq').innerHTML=card===null||!tx[cm()]?'':[['Осталось с '+MG[mi(shift(cm(),-1))],r2(card-mi1+mo1+mc+mw),''],...(mr?[['Возвраты и другое',mr,'+']]:[]),['Потрачено в '+MP[mi(cm())],mo1,'−'],...(mc?[['Кредит ('+MN[mi(cm())].toLowerCase()+')',mc,'−']]:[]),...(mw?[['Рабочее, ждём возврата',mw,'−']]:[])].map(([n,v,s])=>`<div><dt>${n}</dt><dd>${v?s:''}${$$(v)}</dd></div>`).join('');
