@@ -49,6 +49,8 @@ ul{list-style:none;margin:0;padding:0}
 .pl{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;gap:6px;align-items:center;padding:4px 0}
 .pl input{padding:6px 8px;min-height:44px}.pl .n{border-color:transparent;padding-left:0;background:none}.pl input:not(.n){text-align:right;font-variant-numeric:tabular-nums}
 .pl .num{text-align:right;font-weight:600;padding-right:8px}.sum{border-top:1.5px solid var(--line);margin-top:6px;padding-top:10px}
+.ph{margin-top:18px}.ph b,#psum b{color:var(--ink)}
+#psum{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:14px}#psum p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:4px 0;font-variant-numeric:tabular-nums}#psum .tot{font-size:20px;font-weight:700;border-top:1px solid var(--line);margin:6px 0;padding-top:10px}#psum .tot.over b{color:var(--red)}
 .wish{display:grid;grid-template-columns:minmax(0,1fr) 112px 44px;gap:6px;margin-bottom:6px}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
 nav div{display:flex;padding-block:8px}nav button{flex:1;font-size:16px;color:var(--mut);min-height:48px}nav [aria-current=page]{color:var(--on);background:var(--mint);font-weight:600}
@@ -89,9 +91,11 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
 
   <section id="s-plan" hidden>
     <h2>План на месяц</h2>
-    <div class="pl mut"><span>Категория</span><span class="num" id="h1">1-я ЗП</span><span class="num" id="h2">2-я ЗП</span></div>
+    <div id="pay"></div>
+    <div class="pl mut ph"><b>Траты</b><span class="num" id="h1">1-я ЗП</span><span class="num" id="h2">2-я ЗП</span></div>
     <div id="plan"></div>
     <button id="newcat">+ Добавить категорию</button>
+    <div id="psum"></div>
     <h2>Кредит</h2>
     <div id="loan"></div><label>Сумма кредита на старте<input id="ltotal" inputmode="decimal"></label>
     <h2>Возможные траты</h2><p class="mut">В бюджет не входят, пока вы их не записали.</p>
@@ -105,9 +109,8 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
 
 <dialog id="bd"><form>
   <h2>Сколько сейчас на картах?</h2>
-  <p class="mut" style="margin:0">Посмотрите в банке и впишите точные суммы. Дальше приложение считает само. Переводы между картами записывать не нужно.</p>
-  <label>Основная Visa<input id="b-amt" inputmode="decimal" placeholder="0.00"></label>
-  <label>CIBC (Костко)<input id="b-amt2" inputmode="decimal" placeholder="0.00"></label>
+  <p class="mut" style="margin:0">Посмотрите в банке и впишите общую сумму. Дальше приложение считает само. Переводы между картами записывать не нужно.</p>
+  <label>Всего денег<input id="b-amt" inputmode="decimal" placeholder="0.00"></label>
   <button class="go">Сохранить</button><button type="button" id="b-x">Закрыть</button>
 </form></dialog>
 
@@ -206,9 +209,10 @@ function draw(){
   const s1=C.reduce((a,c)=>a+N(c.p1),0),s2=C.reduce((a,c)=>a+N(c.p2),0),p=S.pay||{};
   const inp=(k,f,v,l)=>`<input id="p-${esc(k)}-${f}" data-p="${esc(k)}" data-f="${f}" inputmode="${f[0]==='d'?'text':'decimal'}" value="${f[0]==='d'?rtx(v):N(v)||''}" placeholder="–" aria-label="${esc(l)}">`;
   for(const k of [1,2])$('h'+k).textContent=rtx(p['d'+k])?'ЗП '+rtx(p['d'+k])+'-го':k+'-я ЗП';
-  $('plan').innerHTML=C.map(c=>`<div class="pl"><input class="n" id="p-${esc(c.id)}-name" data-p="${esc(c.id)}" data-f="name" value="${esc(c.name)}" aria-label="Название категории">${inp(c.id,'p1',c.p1,c.name+', с 1-й ЗП')}${inp(c.id,'p2',c.p2,c.name+', со 2-й ЗП')}</div>`).join('')
-  +`<div class="pl sum"><span>Всего трат</span><span class="num">${$$(s1)}</span><span class="num">${$$(s2)}</span></div><div class="pl"><span>ЗП</span>${inp('_pay','p1',p.p1,'1-я ЗП')}${inp('_pay','p2',p.p2,'2-я ЗП')}</div><div class="pl"><span>Приходит (число)</span>${inp('_pay','d1',p.d1,'Число 1-й ЗП')}${inp('_pay','d2',p.d2,'Число 2-й ЗП')}</div>`
-  +[['Останется',N(p.p1)-s1,N(p.p2)-s2]].map(([n,a,b])=>`<div class="pl"><b>${n}</b><span class="num ${a<0?'over':''}">${$$(a)}</span><span class="num ${b<0?'over':''}">${$$(b)}</span></div><p class="mut">За месяц останется ${$$(a+b)}.</p>`).join('');
+  $('plan').innerHTML=C.map(c=>`<div class="pl"><input class="n" id="p-${esc(c.id)}-name" data-p="${esc(c.id)}" data-f="name" value="${esc(c.name)}" aria-label="Название категории">${inp(c.id,'p1',c.p1,c.name+', с 1-й ЗП')}${inp(c.id,'p2',c.p2,c.name+', со 2-й ЗП')}</div>`).join('');
+  $('pay').innerHTML=`<div class="pl mut"><b style="color:var(--ink)">ЗП</b><span class="num">1-я</span><span class="num">2-я</span></div><div class="pl"><span>Сумма</span>${inp('_pay','p1',p.p1,'1-я ЗП')}${inp('_pay','p2',p.p2,'2-я ЗП')}</div><div class="pl"><span>Какого числа</span>${inp('_pay','d1',p.d1,'Число 1-й ЗП')}${inp('_pay','d2',p.d2,'Число 2-й ЗП')}</div>`;
+  const res=v=>[v<0?'Не хватает':'Останется',$$(Math.abs(v))],a1=r2(N(p.p1)-s1),a2=r2(N(p.p2)-s2),all=r2(a1+a2),pr=(n,v,c='')=>`<p class="${c}"><span>${n}</span><b>${v}</b></p>`;
+  $('psum').innerHTML=pr('ЗП за месяц',$$(N(p.p1)+N(p.p2)))+pr('Траты за месяц',$$(s1+s2))+pr(...res(all),'tot'+(all<0?' over':''))+[a1,a2].map((v,k)=>{const [n,x]=res(v);return `<p class="mut"><span>${$('h'+(k+1)).textContent}</span><span>${n.toLowerCase()} ${x}</span></p>`}).join('');
   const T=N(S.loan?.total),paid=loanTx.list.reduce((a,t)=>a+N(t.amount),0),rest=Math.max(0,T-paid),lc=S.cats?.credit,pm=N(lc?.p1)+N(lc?.p2);
   $('loan').innerHTML=`<div class="row"><span><b>Осталось выплатить</b><span class="num">${$$(rest)}</span></span><i class="bar"><i style="width:${T?Math.min(100,paid/T*100):0}%"></i></i><small class="mut">Выплачено ${$$(paid)} из ${$$(T)}. ${rest&&pm?`По ${$$(pm)} в месяц: ещё ${Math.ceil(rest/pm)} мес., без учёта процентов.`:''}</small></div>`;
   $('ltotal').value=T||'';
@@ -254,9 +258,9 @@ $('ed').querySelector('form').onsubmit=async e=>{e.preventDefault();const a=pars
 $('e-del').onclick=async()=>{const t=edit;$('ed').close();if(await safe(t.id,()=>db.doc('tx/'+t.id).delete()))toast('Удалено',()=>safe(t.id,()=>db.doc('tx/'+t.id).set(strip(t))))};
 $('e-x').onclick=()=>$('ed').close();
 
-$('balb').onclick=()=>{$('b-amt').value=$('b-amt2').value='';$('bd').showModal()};$('b-x').onclick=()=>$('bd').close();
+$('balb').onclick=()=>{$('b-amt').value='';$('bd').showModal()};$('b-x').onclick=()=>$('bd').close();
 const money=s=>s.trim()?parse(s.replace(/^\s*[-−]/,''))*(/^\s*[-−]/.test(s)?-1:1):0;
-$('bd').querySelector('form').onsubmit=e=>{e.preventDefault();const s1=$('b-amt').value,s2=$('b-amt2').value,a=money(s1),c=money(s2);if(!s1.trim()||Number.isNaN(a)){$('b-amt').focus();return}if(Number.isNaN(c)){$('b-amt2').focus();return}const old=S.bal;$('bd').close();set({bal:{amount:r2(a+c),date:today(),ts:Date.now()}}).then(k=>k&&toast('Сохранено: на картах '+$$(a+c),old&&(()=>set({bal:old}))))};
+$('bd').querySelector('form').onsubmit=e=>{e.preventDefault();const s1=$('b-amt').value,a=s1.split('+').reduce((x,v)=>x+money(v),0);if(!s1.trim()||Number.isNaN(a)){$('b-amt').focus();return}const old=S.bal;$('bd').close();set({bal:{amount:r2(a),date:today(),ts:Date.now()}}).then(k=>k&&toast('Сохранено: на картах '+$$(a),old&&(()=>set({bal:old}))))};
 const set=d=>safe('settings',()=>db.doc('settings/main').update(d));
 $('s-plan').addEventListener('change',e=>{const i=e.target,f=i.dataset.f;
  if(i.dataset.p&&f[0]==='d'){if(i.value.trim()&&!rng(i.value)){toast('Напишите число или промежуток, например 18-20');return}set({pay:{[f]:rtx(i.value)}})}
