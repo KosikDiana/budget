@@ -16,10 +16,10 @@ html{-webkit-text-size-adjust:100%;padding-top:env(safe-area-inset-top,0px)}body
 body{background:var(--bg);color:var(--ink);font:16px/1.45 Onest,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .in{max-width:640px;margin:auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .top{background:var(--mint);color:var(--on);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:20px}
-.mon{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -10px}
+.lab{display:flex;justify-content:space-between;align-items:center}.lab button{background:light-dark(#ffffffb3,#ffffff14);font-size:15px}h1{text-align:left!important}.mon h2{margin:0}.mon{margin-top:20px!important;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -10px}
 h1{font-size:18px;font-weight:600;margin:0;text-align:center}
 .big{font-size:clamp(44px,14vw,64px);line-height:1.05;font-weight:700;letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
-.top p{margin:0}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 10px}.three div{background:light-dark(#ffffffb3,#ffffff14);border-radius:12px;padding:8px 10px}#carry{margin-top:8px!important;padding-top:8px;border-top:1px solid light-dark(#1b2c3826,#ffffff2e)}#carry:empty{display:none}.three dt{font-size:14px}.three dd{margin:0;font-weight:600;font-size:clamp(14px,4.1vw,18px);font-variant-numeric:tabular-nums}
+.top p{margin:0}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 10px}.three div{background:var(--mint);color:var(--on);border-radius:12px;padding:8px 10px}#carry{margin-top:8px!important;padding-top:8px;border-top:1px solid light-dark(#1b2c3826,#ffffff2e)}#carry:empty{display:none}.three dt{font-size:14px}.three dd{margin:0;font-weight:600;font-size:clamp(14px,4.1vw,18px);font-variant-numeric:tabular-nums}
 h2{font-size:20px;line-height:1.2;margin:28px 0 10px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px;padding:8px 12px}
@@ -61,12 +61,8 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
 </style>
 
 <header class="top"><div class="in">
-  <div class="mon"><button class="arr" id="prev" aria-label="Предыдущий месяц">‹</button><h1 id="mname">Бюджет</h1><button class="arr" id="next" aria-label="Следующий месяц">›</button></div>
-  <p id="lab">Осталось</p><div class="big" id="left">…</div>
-  <dl class="three"><div><dt>ЗП</dt><dd id="got"></dd></div><div><dt>Траты</dt><dd id="spent"></dd></div><div><dt>Кредит</dt><dd id="cred"></dd></div></dl>
-  <p id="wt"></p>
-    <p id="hint"></p>
-  <p id="carry"></p>
+  <div class="lab"><h1 id="lab">Сейчас на карте</h1><button id="balb">Изменить</button></div><div class="big" id="left">…</div>
+  <p id="hint"></p>
 </div></header>
 
 <main class="in">
@@ -88,7 +84,7 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
     <h2 id="dayh">Сегодня</h2><ul id="day"></ul>
   </section>
 
-  <section id="s-month" hidden><h2 id="mh">По категориям</h2><p class="mut">Нажмите на строку, чтобы увидеть записи.</p><ul id="bars"></ul><div id="work" hidden></div><button id="past" style="margin-top:16px;width:100%;background:var(--soft)"></button></section>
+  <section id="s-month" hidden><div class="mon"><button class="arr" id="prev" aria-label="Предыдущий месяц">‹</button><h2 id="mname"></h2><button class="arr" id="next" aria-label="Следующий месяц">›</button></div><dl class="three"><div><dt>ЗП</dt><dd id="got"></dd></div><div><dt>Траты</dt><dd id="spent"></dd></div><div><dt>Кредит</dt><dd id="cred"></dd></div></dl><p id="wt"></p><p class="mut">Нажмите на строку, чтобы увидеть записи.</p><ul id="bars"></ul><div id="work" hidden></div><button id="past" style="margin-top:16px;width:100%;background:var(--soft)"></button></section>
 
   <section id="s-plan" hidden>
     <h2>План на месяц</h2>
@@ -105,6 +101,13 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
 
 <nav aria-label="Разделы"><div class="in"><button data-t="add">Записать</button><button data-t="month">Месяц</button><button data-t="plan">План</button></div></nav>
 <div id="toast" role="status" hidden><span></span><button hidden>Отменить</button></div>
+
+<dialog id="bd"><form>
+  <h2>Сколько сейчас на карте?</h2>
+  <p class="mut" style="margin:0">Посмотрите в банке и впишите точную сумму. Дальше приложение считает от неё само.</p>
+  <label>Сумма<input id="b-amt" inputmode="decimal" placeholder="0.00"></label>
+  <button class="go">Сохранить</button><button type="button" id="b-x">Закрыть</button>
+</form></dialog>
 
 <dialog id="ed"><form>
   <h2>Изменить запись</h2>
@@ -148,6 +151,8 @@ const cname=id=>S?.cats?.[id]?.name||'Без категории', ppl=()=>S?.peo
 const list=m=>tx[m]||[];
 const sub=m=>{if(subs[m]||!db)return;subs[m]=db.collection('tx').where('month','==',m).limit(1000).onSnapshot(q=>{tx[m]=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||N(b.ts)-N(a.ts));draw()},()=>toast('Нет связи с данными. Обновите страницу.'))};
 
+const balTx={list:null,from:'',off:null};
+const subBal=d=>{if(!d||!db||balTx.from===d)return;balTx.off?.();balTx.from=d;balTx.list=null;balTx.off=db.collection('tx').where('date','>=',d).limit(5000).onSnapshot(q=>{balTx.list=q.docs.map(v=>v.data());draw()},()=>toast('Нет связи с данными. Обновите страницу.'))};
 // доход с будущей датой ещё не пришёл и в остаток не входит
 // «20» или «18-20» → [18,20]
 const rng=v=>{const m=(String(v??'').match(/\d+/g)||[]).map(Number).filter(n=>n>=1&&n<=31);return m.length?[m[0],Math.max(m[0],m[1]||m[0])]:null};
@@ -159,17 +164,19 @@ const line=t=>{const i=t.kind==='in',s=[t.date?dname(t.date):MN[mi(t.month)].toL
 
 function draw(){
  if(!S)return;
- const L=list(month),ready=!!tx[month],inn=L.filter(t=>t.kind==='in'&&!wait(t)).reduce((a,t)=>a+N(t.amount),0),exp=L.filter(wait).reduce((a,t)=>a+N(t.amount),0),out=L.filter(isOut).reduce((a,t)=>a+N(t.amount),0),cr=L.filter(t=>isOut(t)&&t.cat==='credit').reduce((a,t)=>a+N(t.amount),0),left=r2(inn-out),cur=month===today().slice(0,7);
- $('mname').textContent=mname(month);$('left').textContent=ready?$$(left):'…';
- $('lab').textContent=left<0&&ready?'Потрачено больше, чем пришло':'Осталось в '+MP[mi(month)];
- $('got').textContent=$$(inn);$('spent').textContent=$$(out-cr);const pm0=shift(month,-1);sub(pm0);const was=r2(list(pm0).filter(t=>t.kind!=='work').reduce((a,t)=>a+(t.kind==='in'?1:-1)*N(t.amount),0));
- $('carry').textContent=was>0?'Осталось с '+MG[mi(pm0)]+': '+$$(was)+' (отдельно, сюда не входит)':'';
- $('cred').textContent=$$(cr);$('wt').textContent=exp?'Ещё ждём '+$$(exp):'';
- const now=new Date(),y=now.getFullYear(),mo=now.getMonth(),t0=new Date(y,mo,now.getDate()),pd=[S.pay?.d1,S.pay?.d2].map(rng).filter(Boolean),got=(k,v)=>!k&&L.some(t=>t.kind==='in'&&t.date&&!wait(t)&&+t.date.slice(8)>=v[0]-3),cand=[0,1].flatMap(k=>pd.filter(v=>!got(k,v)||v[1]<now.getDate()).map(v=>[new Date(y,mo+k,Math.min(v[1],new Date(y,mo+k+1,0).getDate())),v])).filter(v=>v[0]>t0).sort((a,b)=>a[0]-b[0])[0],wt=L.filter(wait).map(t=>t.date).sort()[0],nx=cur&&wt?new Date(+wt.slice(0,4),+wt.slice(5,7)-1,+wt.slice(8)):cand?.[0]||new Date(y,mo+1,1),days=Math.round((nx-t0)/864e5);
- const till=(pd.length||wt?'До ЗП '+(cur&&wt||!cand?nx.getDate():rtx(cand[1].join('-')))+' '+MG[nx.getMonth()]:'До конца месяца')+' '+days+' '+(days===1?'день':days<5?'дня':'дней');
- $('hint').textContent=!ready?'':cur&&!inn?'Запишите ЗП: «Записать» → «Доход».':cur?till+(left>0?': можно по '+$$(Math.floor(left/days*100)/100)+' в день.':'.'):'';
+ const L=list(month),inn=L.filter(t=>t.kind==='in'&&!wait(t)).reduce((a,t)=>a+N(t.amount),0),exp=L.filter(wait).reduce((a,t)=>a+N(t.amount),0),out=L.filter(isOut).reduce((a,t)=>a+N(t.amount),0),cr=L.filter(t=>isOut(t)&&t.cat==='credit').reduce((a,t)=>a+N(t.amount),0),cur=month===today().slice(0,7);
+ $('mname').textContent=mname(month);
+ $('got').textContent=$$(inn);$('spent').textContent=$$(out-cr);$('cred').textContent=$$(cr);$('wt').textContent=exp?'Ещё ждём '+$$(exp):'';
+ // сейчас на карте: сверенная сумма плюс всё, что записали после сверки
+ const B=S.bal;subBal(B?.date);
+ const now=new Date(),y=now.getFullYear(),mo=now.getMonth(),t0=new Date(y,mo,now.getDate()),LC=list(cm());
+ const card=B&&balTx.list?r2(N(B.amount)+balTx.list.filter(t=>!wait(t)&&(t.date>B.date||t.date===B.date&&N(t.ts)>N(B.ts))).reduce((a,t)=>a+(t.kind==='in'?1:t.kind==='work'&&t.back?0:-1)*N(t.amount),0)):null;
+ $('left').textContent=card===null?(B?'…':'?'):$$(card);
+ const pd=[S.pay?.d1,S.pay?.d2].map(rng).filter(Boolean),got=(k,v)=>!k&&LC.some(t=>t.kind==='in'&&t.date&&!wait(t)&&+t.date.slice(8)>=v[0]-3),cand=[0,1].flatMap(k=>pd.filter(v=>!got(k,v)||v[1]<now.getDate()).map(v=>[new Date(y,mo+k,Math.min(v[1],new Date(y,mo+k+1,0).getDate())),v])).filter(v=>v[0]>t0).sort((a,b)=>a[0]-b[0])[0],wt=LC.filter(wait).map(t=>t.date).sort()[0],nx=wt?new Date(+wt.slice(0,4),+wt.slice(5,7)-1,+wt.slice(8)):cand?.[0]||new Date(y,mo+1,1),days=Math.round((nx-t0)/864e5);
+ const till=(pd.length||wt?'До ЗП '+(wt||!cand?nx.getDate():rtx(cand[1].join('-')))+' '+MG[nx.getMonth()]:'До конца месяца')+' '+days+' '+(days%10===1&&days!==11?'день':days%10>1&&days%10<5&&(days<10||days>20)?'дня':'дней');
+ $('hint').textContent=!B?'Нажмите «Изменить» и впишите, сколько сейчас на карте.':card===null?'':till+(card>0?': можно по '+$$(Math.floor(card/days*100)/100)+' в день.':'.');
  for(const b of ['prev','next'])$(b).style.visibility=cur?'hidden':'visible';
- $('mh').textContent=MN[mi(month)];$('past').textContent=cur?'Посмотреть '+MN[mi(shift(month,-1))].toLowerCase():'Вернуться в '+MN[mi(cm())].toLowerCase();
+ $('past').textContent=cur?'Посмотреть '+MN[mi(shift(month,-1))].toLowerCase():'Вернуться в '+MN[mi(cm())].toLowerCase();
  const C=cats();
  $('cats').innerHTML=C.map(c=>`<button type="button" data-c="${esc(c.id)}" aria-pressed="${c.id===cat}">${esc(c.name)}</button>`).join('');
  $('who').innerHTML=Object.entries(ppl()).map(([k,n])=>`<button type="button" data-w="${esc(k)}" aria-pressed="${k===who}">${esc(n)}</button>`).join('');
@@ -237,6 +244,8 @@ $('ed').querySelector('form').onsubmit=async e=>{e.preventDefault();const a=pars
 $('e-del').onclick=async()=>{const t=edit;$('ed').close();if(await safe(t.id,()=>db.doc('tx/'+t.id).delete()))toast('Удалено',()=>safe(t.id,()=>db.doc('tx/'+t.id).set(strip(t))))};
 $('e-x').onclick=()=>$('ed').close();
 
+$('balb').onclick=()=>{$('b-amt').value='';$('bd').showModal()};$('b-x').onclick=()=>$('bd').close();
+$('bd').querySelector('form').onsubmit=e=>{e.preventDefault();const s=$('b-amt').value,a=parse(s)*(/^\s*[-−]/.test(s)?-1:1);if(!s.trim()||Number.isNaN(a)){$('b-amt').focus();return}const old=S.bal;$('bd').close();set({bal:{amount:a,date:today(),ts:Date.now()}}).then(k=>k&&toast('Сохранено: на карте '+$$(a),old&&(()=>set({bal:old}))))};
 const set=d=>safe('settings',()=>db.doc('settings/main').update(d));
 $('s-plan').addEventListener('change',e=>{const i=e.target,f=i.dataset.f;
  if(i.dataset.p&&f[0]==='d'){if(i.value.trim()&&!rng(i.value)){toast('Напишите число или промежуток, например 18-20');return}set({pay:{[f]:rtx(i.value)}})}
@@ -253,7 +262,7 @@ $('newwish').onclick=async()=>{const r=db.collection('wishes').doc();if(await sa
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&db){const m=today().slice(0,7);sub(m);draw()}});
 
 (async()=>{
- $('mname').textContent=mname(month);go('add');
+ go('add');
  db=await window.claude?.use?.('db');
  if(!db){$('gate').textContent='Войдите в свой аккаунт Claude и откройте страницу снова: без входа бюджет не виден.';$('left').textContent='–';return}
  if(!who){const u=await claude.use('user');who=await u?.isOwner()?'a':'b'}
