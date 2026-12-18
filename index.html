@@ -74,8 +74,7 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
 
   <section id="s-add" hidden>
     <form id="add" autocomplete="off">
-      <div class="seg" id="kind"><button type="button" data-k="out" aria-pressed="true">Трата</button><button type="button" data-k="in" aria-pressed="false">Доход</button><button type="button" data-k="work" aria-pressed="false">Рабочее</button></div>
-      <p class="mut" id="khint" style="margin:0" hidden>Для трат, которые вернёт работа. В бюджет не входят.</p>
+      <div class="seg" id="kind"><button type="button" data-k="out" aria-pressed="true">Трата</button><button type="button" data-k="in" aria-pressed="false">Доход</button></div>
       <input id="amt" inputmode="decimal" placeholder="0.00" aria-label="Сумма в долларах">
       <div class="cats" id="cats"></div>
       <button class="go" id="save">Добавить</button>
@@ -114,7 +113,7 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
 <dialog id="ed"><form>
   <h2>Изменить запись</h2>
   <label>Сумма<input id="e-amt" inputmode="decimal"></label>
-  <label>Тип<select id="e-kind"><option value="out">Трата</option><option value="in">Доход</option><option value="work">Рабочее (не в бюджете)</option></select></label>
+  <label>Тип<select id="e-kind"><option value="out">Трата</option><option value="in">Доход</option></select></label>
   <label id="e-bl">Деньги вернули?<select id="e-back"><option value="">Ещё нет</option><option value="1">Да, вернули</option></select></label>
   <label id="e-cl">Категория<select id="e-cat"></select></label>
   <div class="pair"><label>Дата<input type="date" id="e-date"></label><label>Кто<select id="e-who"></select></label></div>
@@ -216,7 +215,7 @@ function draw(){
 function go(t){tab=t;if(month!==cm()){month=cm();sub(month)}for(const b of document.querySelectorAll('nav button'))b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
  for(const k of ['add','month','plan'])$('s-'+k).hidden=!S||k!==t;scrollTo(0,0);draw()}
 const goM=m=>{month=m;sub(m);draw()};
-const pressKind=k=>{kind=k;for(const b of $('kind').children)b.setAttribute('aria-pressed',b.dataset.k===k);$('cats').hidden=k!=='out';$('khint').hidden=k!=='work';$('memo').placeholder=k==='in'?'ЗП':k==='work'?'например, билеты':'не обязательно'};
+const pressKind=k=>{kind=k;for(const b of $('kind').children)b.setAttribute('aria-pressed',b.dataset.k===k);$('cats').hidden=k!=='out';$('memo').placeholder=k==='in'?'ЗП':k==='work'?'например, билеты':'не обязательно'};
 
 $('prev').onclick=()=>goM(shift(month,-1));$('next').onclick=()=>goM(shift(month,1));$('past').onclick=()=>{open='';goM(month===cm()?shift(month,-1):cm());scrollTo(0,0)};
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
