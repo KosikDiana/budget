@@ -183,7 +183,7 @@ function draw(){
  $('hint').textContent=!B?'Нажмите «Изменить» и впишите, сколько сейчас на картах.':card===null?'':'Ещё '+dn+(hold?', свободно '+$$(free)+' без кредита':'');
  // из чего сложилась сумма: остаток прошлого месяца + пришло − потрачено
  const sum=f=>LC.filter(f).reduce((a,t)=>a+N(t.amount),0),mi1=sum(t=>t.kind==='in'&&!wait(t)),mc=sum(t=>isOut(t)&&t.cat==='credit'),mo1=sum(isOut)-mc,mw=sum(t=>t.kind==='work'&&!t.back);
- $('eq').innerHTML=card===null||!tx[cm()]?'':[['Осталось с '+MG[mi(shift(cm(),-1))],r2(card-mi1+mo1+mc+mw),''],['Пришла ЗП в '+MP[mi(cm())],mi1,'+'],['Потрачено в '+MP[mi(cm())],mo1,'−'],...(mc?[['Кредит',mc,'−']]:[]),...(mw?[['Рабочее, ждём возврата',mw,'−']]:[])].map(([n,v,s])=>`<div><dt>${n}</dt><dd>${v?s:''}${$$(v)}</dd></div>`).join('');
+ $('eq').innerHTML=card===null||!tx[cm()]?'':[['Осталось с '+MG[mi(shift(cm(),-1))],r2(card-mi1+mo1+mc+mw),''],['Пришла ЗП в '+MP[mi(cm())],mi1,'+'],['Потрачено в '+MP[mi(cm())],mo1,'−'],...(mc?[['Кредит ('+MN[mi(cm())].toLowerCase()+')',mc,'−']]:[]),...(mw?[['Рабочее, ждём возврата',mw,'−']]:[])].map(([n,v,s])=>`<div><dt>${n}</dt><dd>${v?s:''}${$$(v)}</dd></div>`).join('');
  document.querySelector('.three').hidden=cur;
  for(const b of ['prev','next'])$(b).style.visibility=cur?'hidden':'visible';
  $('past').textContent=cur?'Посмотреть '+MN[mi(shift(month,-1))].toLowerCase():'Вернуться в '+MN[mi(cm())].toLowerCase();
@@ -191,9 +191,9 @@ function draw(){
  $('cats').innerHTML=C.map(c=>`<button type="button" data-c="${esc(c.id)}" aria-pressed="${c.id===cat}">${esc(c.name)}</button>`).join('');
  $('who').innerHTML=Object.entries(ppl()).map(([k,n])=>`<button type="button" data-w="${esc(k)}" aria-pressed="${k===who}">${esc(n)}</button>`).join('');
  if(!dirtyDate)$('date').value=today();
- const d=$('date').value||today(),D=list(d.slice(0,7)).filter(t=>t.date===d),ds=D.filter(t=>isOut(t)&&t.cat!=='credit').reduce((a,t)=>a+N(t.amount),0);
- $('dayh').textContent=dname(d)+(ds?': '+$$(ds):'');
- $('day').innerHTML=D.map(line).join('')||'<li class="mut">Пока нет записей. Введите сумму и выберите категорию.</li>';
+ const d=$('date').value||today(),D=list(d.slice(0,7)).filter(t=>t.date===d&&(t.kind==='in')===(kind==='in')),ds=D.filter(t=>t.kind==='in'||isOut(t)&&t.cat!=='credit').reduce((a,t)=>a+N(t.amount),0);
+ $('dayh').textContent=dname(d)+(ds?': '+(kind==='in'?'+':'')+$$(ds):'');
+ $('day').innerHTML=D.map(line).join('')||`<li class="mut">${kind==='in'?'Доходов в этот день нет.':'Трат в этот день нет.'}</li>`;
  // месяц
  const known=new Set(C.map(c=>c.id)),extra=[...new Set(L.filter(t=>isOut(t)&&!known.has(t.cat)).map(t=>t.cat))].map(id=>({id,name:cname(id),lim:0}));
  const rows=[...C,...extra].map(c=>({...c,tx:L.filter(t=>isOut(t)&&t.cat===c.id)})).map(c=>({...c,s:r2(c.tx.reduce((a,t)=>a+N(t.amount),0))}));
@@ -216,14 +216,14 @@ function draw(){
   $('people').innerHTML=Object.entries(ppl()).map(([k,n])=>`<input id="who-${esc(k)}" data-n="${esc(k)}" value="${esc(n)}" maxlength="20" aria-label="Имя">`).join('');
  }
 }
-function go(t){tab=t;if(month!==cm()){month=cm();sub(month)}for(const b of document.querySelectorAll('nav button'))b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+function go(t){tab=t;pressKind('out');if(month!==cm()){month=cm();sub(month)}for(const b of document.querySelectorAll('nav button'))b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
  for(const k of ['add','month','plan'])$('s-'+k).hidden=!S||k!==t;scrollTo(0,0);draw()}
 const goM=m=>{month=m;sub(m);draw()};
 const pressKind=k=>{kind=k;for(const b of $('kind').children)b.setAttribute('aria-pressed',b.dataset.k===k);$('cats').hidden=k!=='out';$('memo').placeholder=k==='in'?'ЗП':k==='work'?'например, билеты':'не обязательно'};
 
 $('prev').onclick=()=>goM(shift(month,-1));$('next').onclick=()=>goM(shift(month,1));$('past').onclick=()=>{open='';goM(month===cm()?shift(month,-1):cm());scrollTo(0,0)};
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
-$('kind').onclick=e=>{const b=e.target.closest('button');if(b)pressKind(b.dataset.k)};
+$('kind').onclick=e=>{const b=e.target.closest('button');if(b){pressKind(b.dataset.k);draw()}};
 $('cats').onclick=e=>{const b=e.target.closest('button');if(b){cat=b.dataset.c;draw()}};
 $('who').onclick=e=>{const b=e.target.closest('button');if(b){who=b.dataset.w;try{localStorage.setItem('who',who)}catch{}draw()}};
 $('date').onchange=()=>{dirtyDate=$('date').value!==today();sub(($('date').value||today()).slice(0,7));draw()};
@@ -234,7 +234,7 @@ $('add').onsubmit=async e=>{e.preventDefault();
  const date=dirtyDate&&$('date').value||today(),memo=$('memo').value.trim()||(kind==='in'?'ЗП':''),t={kind,amount:a,date,month:date.slice(0,7),memo,who,ts:Date.now()};if(kind==='out')t.cat=cat;if(kind==='work')t.back=false;
  const ref=db.collection('tx').doc();$('save').disabled=true;
  const ok=await safe(ref.id,()=>ref.set(t));$('save').disabled=false;if(!ok)return;
- $('amt').value='';$('memo').value='';cat='';dirtyDate=false;pressKind('out');document.activeElement?.blur();goM(cm());
+ $('amt').value='';$('memo').value='';cat='';dirtyDate=false;document.activeElement?.blur();goM(cm());
  toast('Записано: '+$$(a)+(t.cat?', '+cname(t.cat):'')+(t.month!==cm()?' ('+MN[mi(t.month)].toLowerCase()+')':''),()=>safe(ref.id,()=>ref.delete()))};
 
 document.querySelector('main').addEventListener('click',e=>{
