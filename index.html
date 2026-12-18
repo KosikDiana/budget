@@ -196,7 +196,7 @@ function draw(){
  $('can').hidden=!can.length;$('can').innerHTML=can.map(([n,v])=>`<div><span>${n}</span><b>${$$(N(v))}</b></div>`).join('')+'<small>Придёт с ЗП. Остаток переходит дальше.</small>';
  // из чего сложилась сумма: остаток прошлого месяца + пришло − потрачено
  const sum=f=>LC.filter(f).reduce((a,t)=>a+N(t.amount),0),mi1=sum(t=>t.kind==='in'&&!wait(t)),mr=sum(t=>t.kind==='in'&&!wait(t)&&!isPay(t)),mc=sum(t=>isOut(t)&&t.cat==='credit'),mo1=sum(isOut)-mc,mw=sum(t=>t.kind==='work'&&!t.back);
- $('eq').innerHTML=card===null||!tx[cm()]?'':[['Осталось с '+MG[mi(shift(cm(),-1))],r2(card-mi1+mo1+mc+mw),''],['Пришла ЗП в '+MP[mi(cm())],r2(mi1-mr),'+'],...(mr?[['Возвраты и другое',mr,'+']]:[]),['Потрачено в '+MP[mi(cm())],mo1,'−'],...(mc?[['Кредит ('+MN[mi(cm())].toLowerCase()+')',mc,'−']]:[]),...(mw?[['Рабочее, ждём возврата',mw,'−']]:[])].map(([n,v,s])=>`<div><dt>${n}</dt><dd>${v?s:''}${$$(v)}</dd></div>`).join('');
+ $('eq').innerHTML=card===null||!tx[cm()]?'':[['Осталось с '+MG[mi(shift(cm(),-1))],r2(card-mi1+mo1+mc+mw),''],...(mr?[['Возвраты и другое',mr,'+']]:[]),['Потрачено в '+MP[mi(cm())],mo1,'−'],...(mc?[['Кредит ('+MN[mi(cm())].toLowerCase()+')',mc,'−']]:[]),...(mw?[['Рабочее, ждём возврата',mw,'−']]:[])].map(([n,v,s])=>`<div><dt>${n}</dt><dd>${v?s:''}${$$(v)}</dd></div>`).join('');
  document.querySelector('.three').hidden=cur;
  for(const b of ['prev','next'])$(b).style.visibility=cur?'hidden':'visible';
  $('past').textContent=cur?'Посмотреть '+MN[mi(shift(month,-1))].toLowerCase():'Вернуться в '+MN[mi(cm())].toLowerCase();
