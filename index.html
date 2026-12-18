@@ -19,7 +19,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 Onest,system-ui,sans-s
 .lab{display:flex;justify-content:space-between;align-items:center}.lab button{background:light-dark(#ffffffb3,#ffffff14);font-size:15px}h1{text-align:left!important}.mon h2{margin:0}.mon{margin-top:20px!important;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -10px}
 h1{font-size:18px;font-weight:600;margin:0;text-align:center}
 .big{font-size:clamp(44px,14vw,64px);line-height:1.05;font-weight:700;letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
-.top p{margin:0}.eq{margin:12px 0 0;border-top:1px solid light-dark(#1b2c3826,#ffffff2e);padding-top:8px}.eq div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.eq dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.eq:empty{display:none}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 10px}.three div{background:var(--mint);color:var(--on);border-radius:12px;padding:8px 10px}#carry{margin-top:8px!important;padding-top:8px;border-top:1px solid light-dark(#1b2c3826,#ffffff2e)}#carry:empty{display:none}.three dt{font-size:14px}.three dd{margin:0;font-weight:600;font-size:clamp(14px,4.1vw,18px);font-variant-numeric:tabular-nums}
+.top p{margin:0}#must{margin-top:10px!important;background:light-dark(#ffffffb3,#ffffff14);border-radius:12px;padding:10px 12px;font-weight:600}.eq{margin:12px 0 0;border-top:1px solid light-dark(#1b2c3826,#ffffff2e);padding-top:8px}.eq div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.eq dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}.eq:empty{display:none}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 10px}.three div{background:var(--mint);color:var(--on);border-radius:12px;padding:8px 10px}#carry{margin-top:8px!important;padding-top:8px;border-top:1px solid light-dark(#1b2c3826,#ffffff2e)}#carry:empty{display:none}.three dt{font-size:14px}.three dd{margin:0;font-weight:600;font-size:clamp(14px,4.1vw,18px);font-variant-numeric:tabular-nums}
 h2{font-size:20px;line-height:1.2;margin:28px 0 10px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px;padding:8px 12px}
@@ -64,6 +64,7 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
   <div class="lab"><h1 id="lab">Сейчас на картах</h1><button id="balb">Изменить</button></div><div class="big" id="left">…</div>
   <p id="hint"></p>
   <dl class="eq" id="eq"></dl>
+  <p id="must" hidden></p>
 </div></header>
 
 <main class="in">
@@ -176,7 +177,10 @@ function draw(){
  const pd=[S.pay?.d1,S.pay?.d2].map(rng).filter(Boolean),got=(k,v)=>!k&&LC.some(t=>t.kind==='in'&&t.date&&!wait(t)&&+t.date.slice(8)>=v[0]-3),cand=[0,1].flatMap(k=>pd.filter(v=>!got(k,v)||v[1]<now.getDate()).map(v=>[new Date(y,mo+k,Math.min(v[1],new Date(y,mo+k+1,0).getDate())),v])).filter(v=>v[0]>t0).sort((a,b)=>a[0]-b[0])[0],wt=LC.filter(wait).map(t=>t.date).sort()[0],nx=wt?new Date(+wt.slice(0,4),+wt.slice(5,7)-1,+wt.slice(8)):cand?.[0]||new Date(y,mo+1,1),days=Math.round((nx-t0)/864e5);
  const till=pd.length||wt?'до ЗП '+(wt||!cand?nx.getDate():rtx(cand[1].join('-')))+' '+MG[nx.getMonth()]:'до конца месяца',dn=days+' '+(days%10===1&&days!==11?'день':days%10>1&&days%10<5&&(days<10||days>20)?'дня':'дней');
  $('lab').textContent=card===null?'Сейчас на картах':'Осталось '+till;
- $('hint').textContent=!B?'Нажмите «Изменить» и впишите, сколько сейчас на картах.':card===null?'':'Ещё '+dn+(card>0?', можно по '+$$(Math.floor(card/days*100)/100)+' в день':'');
+ // кредит платят в конце месяца: напоминаем всегда, а после последней ЗП месяца откладываем из свободных денег
+ const cc=S.cats?.credit,need=cc&&!cc.hidden?N(cc.p1)+N(cc.p2):0,cpaid=LC.some(t=>isOut(t)&&t.cat==='credit'),hold=need&&!cpaid&&nx.getMonth()!==mo?need:0,free=card===null?0:r2(card-hold);
+ $('must').hidden=!need||card===null;$('must').textContent='Кредит: в конце '+MG[cpaid?(mo+1)%12:mo]+' нужно '+$$(need);
+ $('hint').textContent=!B?'Нажмите «Изменить» и впишите, сколько сейчас на картах.':card===null?'':'Ещё '+dn+(hold?', свободно '+$$(free)+' без кредита':'')+(free>0?', можно по '+$$(Math.floor(free/days*100)/100)+' в день':'');
  // из чего сложилась сумма: остаток прошлого месяца + пришло − потрачено
  const sum=f=>LC.filter(f).reduce((a,t)=>a+N(t.amount),0),mi1=sum(t=>t.kind==='in'&&!wait(t)),mc=sum(t=>isOut(t)&&t.cat==='credit'),mo1=sum(isOut)-mc,mw=sum(t=>t.kind==='work'&&!t.back);
  $('eq').innerHTML=card===null||!tx[cm()]?'':[['Осталось с '+MG[mi(shift(cm(),-1))],r2(card-mi1+mo1+mc+mw),''],['Пришла ЗП в '+MP[mi(cm())],mi1,'+'],['Потрачено в '+MP[mi(cm())],mo1,'−'],...(mc?[['Кредит',mc,'−']]:[]),...(mw?[['Рабочее, ждём возврата',mw,'−']]:[])].map(([n,v,s])=>`<div><dt>${n}</dt><dd>${v?s:''}${$$(v)}</dd></div>`).join('');
