@@ -19,7 +19,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.45 Onest,system-ui,sans-s
 .mon{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -10px}
 h1{font-size:18px;font-weight:600;margin:0;text-align:center}
 .big{font-size:clamp(44px,14vw,64px);line-height:1.05;font-weight:700;letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
-.top p{margin:0}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 10px}.three div{background:light-dark(#ffffffb3,#ffffff14);border-radius:12px;padding:8px 10px}.three dt{font-size:14px}.three dd{margin:0;font-weight:600;font-size:clamp(14px,4.1vw,18px);font-variant-numeric:tabular-nums}
+.top p{margin:0}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 10px}.three div{background:light-dark(#ffffffb3,#ffffff14);border-radius:12px;padding:8px 10px}#carry{margin-top:8px!important;padding-top:8px;border-top:1px solid light-dark(#1b2c3826,#ffffff2e)}#carry:empty{display:none}.three dt{font-size:14px}.three dd{margin:0;font-weight:600;font-size:clamp(14px,4.1vw,18px);font-variant-numeric:tabular-nums}
 h2{font-size:20px;line-height:1.2;margin:28px 0 10px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:12px;padding:8px 12px}
@@ -65,7 +65,8 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
   <p id="lab">Осталось</p><div class="big" id="left">…</div>
   <dl class="three"><div><dt>ЗП</dt><dd id="got"></dd></div><div><dt>Траты</dt><dd id="spent"></dd></div><div><dt>Кредит</dt><dd id="cred"></dd></div></dl>
   <p id="wt"></p>
-  <p id="hint"></p>
+    <p id="hint"></p>
+  <p id="carry"></p>
 </div></header>
 
 <main class="in">
@@ -161,7 +162,9 @@ function draw(){
  const L=list(month),ready=!!tx[month],inn=L.filter(t=>t.kind==='in'&&!wait(t)).reduce((a,t)=>a+N(t.amount),0),exp=L.filter(wait).reduce((a,t)=>a+N(t.amount),0),out=L.filter(isOut).reduce((a,t)=>a+N(t.amount),0),cr=L.filter(t=>isOut(t)&&t.cat==='credit').reduce((a,t)=>a+N(t.amount),0),left=r2(inn-out),cur=month===today().slice(0,7);
  $('mname').textContent=mname(month);$('left').textContent=ready?$$(left):'…';
  $('lab').textContent=left<0&&ready?'Потрачено больше, чем пришло':'Осталось в '+MP[mi(month)];
- $('got').textContent=$$(inn);$('spent').textContent=$$(out-cr);$('cred').textContent=$$(cr);$('wt').textContent=exp?'Ещё ждём '+$$(exp):'';
+ $('got').textContent=$$(inn);$('spent').textContent=$$(out-cr);const pm0=shift(month,-1);sub(pm0);const was=r2(list(pm0).filter(t=>t.kind!=='work').reduce((a,t)=>a+(t.kind==='in'?1:-1)*N(t.amount),0));
+ $('carry').textContent=was>0?'Осталось с '+MG[mi(pm0)]+': '+$$(was)+' (отдельно, сюда не входит)':'';
+ $('cred').textContent=$$(cr);$('wt').textContent=exp?'Ещё ждём '+$$(exp):'';
  const now=new Date(),y=now.getFullYear(),mo=now.getMonth(),t0=new Date(y,mo,now.getDate()),pd=[S.pay?.d1,S.pay?.d2].map(rng).filter(Boolean),got=(k,v)=>!k&&L.some(t=>t.kind==='in'&&t.date&&!wait(t)&&+t.date.slice(8)>=v[0]-3),cand=[0,1].flatMap(k=>pd.filter(v=>!got(k,v)||v[1]<now.getDate()).map(v=>[new Date(y,mo+k,Math.min(v[1],new Date(y,mo+k+1,0).getDate())),v])).filter(v=>v[0]>t0).sort((a,b)=>a[0]-b[0])[0],wt=L.filter(wait).map(t=>t.date).sort()[0],nx=cur&&wt?new Date(+wt.slice(0,4),+wt.slice(5,7)-1,+wt.slice(8)):cand?.[0]||new Date(y,mo+1,1),days=Math.round((nx-t0)/864e5);
  const till=(pd.length||wt?'До ЗП '+(cur&&wt||!cand?nx.getDate():rtx(cand[1].join('-')))+' '+MG[nx.getMonth()]:'До конца месяца')+' '+days+' '+(days===1?'день':days<5?'дня':'дней');
  $('hint').textContent=!ready?'':cur&&!inn?'Запишите ЗП: «Записать» → «Доход».':cur?till+(left>0?': можно по '+$$(Math.floor(left/days*100)/100)+' в день.':'.'):'';
