@@ -73,7 +73,7 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
 
 <main class="in">
   <div class="note" id="ins" hidden><span id="ins-t"></span><button id="ins-b" hidden>Установить</button><button id="ins-x" aria-label="Скрыть" onclick="this.parentNode.hidden=true">✕</button></div>
-  <form id="login" hidden><h2>Вход</h2><div class="iam"><label><input type="radio" name="iam" value="a">Диана</label><label><input type="radio" name="iam" value="b">Муж</label></div><label>Почта<input id="l-mail" type="email" autocomplete="username" autocapitalize="none" required></label><label>Пароль<input id="l-pass" type="password" autocomplete="current-password" required></label><p id="l-err" role="alert"></p><button class="go" id="l-go">Войти</button></form>
+  <form id="login" hidden><h2>Вход</h2><div class="iam"><label><input type="radio" name="iam" value="a">Диана</label><label><input type="radio" name="iam" value="b">Орест</label></div><label>Почта<input id="l-mail" type="email" autocomplete="username" autocapitalize="none" required></label><label>Пароль<input id="l-pass" type="password" autocomplete="current-password" required></label><p id="l-err" role="alert"></p><button class="go" id="l-go">Войти</button><button type="button" id="l-new" style="margin-top:8px;width:100%">Первый раз? Создать вход</button></form>
   <label class="note" id="impbox" hidden>Бюджет пока пустой. Выберите файл budget-data.json<input type="file" id="imp" accept=".json,application/json"></label>
   <p class="note" id="gate" role="status">Загружаю бюджет…</p>
 
