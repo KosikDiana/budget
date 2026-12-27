@@ -197,7 +197,7 @@ function draw(){
   tot=T=>T.filter(t=>t.cat!=='credit').reduce((a,t)=>a+N(t.amount),0),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),
   span=(x,z)=>'Потрачено '+(x.slice(0,7)===z.slice(0,7)?+x.slice(8)+'–':+x.slice(8)+' '+MG[mi(x.slice(0,7))].slice(0,3)+' – ')+ +z.slice(8)+' '+(x.slice(0,7)===z.slice(0,7)?MG[mi(z.slice(0,7))]:MG[mi(z.slice(0,7))].slice(0,3));
  // на жизнь: план без квартиры, счетов и кредита, отдельно на каждый период между ЗП; ниже — когда и сколько придёт
- const show=card!==null&&pd.length===2&&N(S.pay?.p1)&&N(S.pay?.p2);$('can').hidden=$('inc').hidden=!show;
+ const show=card!==null&&pd.length===2&&N(S.pay?.p1)&&N(S.pay?.p2);$('can').hidden=true;$('inc').hidden=!show;
  if(show){
   const FIX=['rent','phone','net','ins','credit'],life=f=>cats().filter(c=>!FIX.includes(c.id)).reduce((x,c)=>x+N(c[f]),0),
    ym=(k,v)=>new Date(nx.getFullYear(),nx.getMonth()+k,v),a=pd[0][1],b=pd[1][1],dm=d=>d.getDate()+' '+MG[d.getMonth()],per=(x,z)=>'С '+(x.getMonth()===z.getMonth()?x.getDate():dm(x))+' до '+dm(z),first=nx.getDate()<=a+3,
