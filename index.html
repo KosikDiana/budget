@@ -55,7 +55,8 @@ ul{list-style:none;margin:0;padding:0}
 .row .red{color:var(--red)}
 .pl .num{text-align:right;font-weight:600;padding-right:8px}.sum{border-top:1.5px solid var(--line);margin-top:6px;padding-top:10px}
 .ph{margin-top:18px}.ph b,#psum b{color:var(--ink)}
-#psum{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:14px}#psum p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:4px 0;font-variant-numeric:tabular-nums}#psum .tot{font-size:20px;font-weight:700;border-top:1px solid var(--line);margin:6px 0;padding-top:10px}#psum .tot.over b{color:var(--red)}
+#psum{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:14px}#psum p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:4px 0;font-variant-numeric:tabular-nums}#psum h3{margin:0 0 8px;font-size:16px}#psum .psg{margin-top:10px;font-weight:700;color:var(--ink)}#psum .sub{font-weight:600;border-bottom:1px solid var(--line);padding-bottom:6px}#psum .sub b{font-weight:700}#psum hr{border:0;border-top:1px solid var(--line);margin:10px 0}#psum small{display:block;margin-top:4px}
+#psum .tot{font-size:20px;font-weight:700;border-top:1px solid var(--line);margin:6px 0;padding-top:10px}#psum .tot.over b{color:var(--red)}
 .wish{display:grid;grid-template-columns:minmax(0,1fr) 112px 44px;gap:6px;margin-bottom:6px}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
 nav div{display:flex;padding-block:8px}nav button{flex:1;font-size:16px;color:var(--mut);min-height:48px}nav [aria-current=page]{color:var(--on);background:var(--mint);font-weight:600}
@@ -249,7 +250,9 @@ function draw(){
    +`<button type="button" class="addc" data-act="ca:${esc(x.id)}">+ Добавить категорию</button></div>`}).join('');
   $('pay').innerHTML=`<div class="pl mut"><b style="color:var(--ink)">ЗП</b><span class="num">1-я</span><span class="num">2-я</span></div><div class="pl"><span>Сумма</span>${inp('_pay','p1',p.p1,'1-я ЗП')}${inp('_pay','p2',p.p2,'2-я ЗП')}</div><div class="pl"><span>Какого числа</span>${inp('_pay','d1',p.d1,'Число 1-й ЗП')}${inp('_pay','d2',p.d2,'Число 2-й ЗП')}</div>`;
   const res=v=>[v<0?'Не хватает':'Останется',$$(Math.abs(v))],a1=r2(N(p.p1)-s1),a2=r2(N(p.p2)-s2),all=r2(a1+a2),pr=(n,v,c='')=>`<p class="${c}"><span>${n}</span><b>${v}</b></p>`;
-  $('psum').innerHTML=pr('ЗП за месяц',$$(N(p.p1)+N(p.p2)))+pr('Траты за месяц',$$(s1+s2))+pr(...res(all),'tot'+(all<0?' over':''))+[a1,a2].map((v,k)=>{const [n,x]=res(v);return `<p class="mut"><span>${$('h'+(k+1)).textContent}</span><span>${n.toLowerCase()} ${x}</span></p>`}).join('');
+  const inc=N(p.p1)+N(p.p2),spent=s1+s2,diff=r2(inc-spent),li=(n,v,c='')=>`<p class="${c}"><span>${n}</span><b>${v}</b></p>`;
+  $('psum').innerHTML='<h3>Итого за месяц</h3>'+SL.map(x=>{const R=C.filter(c=>c.sec===x.id&&c.lim);return R.length?`<p class="psg">${esc(x.name)}</p>`+R.map(c=>li(esc(c.name),$$(c.lim),'mut')).join('')+li('Всего: '+esc(x.name).toLowerCase(),$$(R.reduce((a,c)=>a+c.lim,0)),'sub'):''}).join('')
+   +li('Все траты',$$(spent))+li('ЗП за месяц',$$(inc))+`<p class="tot ${diff<0?'over':''}"><span>${diff<0?'Не хватает':'Свободно'}</span><b>${$$(Math.abs(diff))}</b></p><small class="mut">${diff<0?'Траты по плану больше ЗП. Уменьшите какую-нибудь категорию.':'Столько денег не расписано по категориям.'}</small>`;
   const T=N(S.loan?.total),paid=loanTx.list.reduce((a,t)=>a+N(t.amount),0),rest=Math.max(0,T-paid),lc=S.cats?.credit,pm=N(lc?.p1)+N(lc?.p2);
   $('loan').innerHTML=`<div class="row"><span><b>Осталось выплатить</b><span class="num">${$$(rest)}</span></span><i class="bar"><i style="width:${T?Math.min(100,paid/T*100):0}%"></i></i><small class="mut">Выплачено ${$$(paid)} из ${$$(T)}. ${rest&&pm?`По ${$$(pm)} в месяц: ещё ${Math.ceil(rest/pm)} мес., без учёта процентов.`:''}${intTx.list.length?` Проценты заплачено всего ${$$(intTx.list.reduce((a,t)=>a+N(t.amount),0))}.`:''}</small></div>`;
   $('ltotal').value=T||'';
