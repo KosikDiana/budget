@@ -53,6 +53,7 @@ ul{list-style:none;margin:0;padding:0}
 .ib{min-width:44px;min-height:40px;padding:0 10px;border-radius:10px;background:var(--soft)}.ib:disabled{opacity:.3}
 .addc{margin:4px 0 0;font-size:14px}.pedit{margin:6px 0 2px;width:100%}#newsec{margin-top:12px;width:100%}
 .row .red{color:var(--red)}
+label.memo{display:block;margin:10px 0 0}label.memo input{width:100%;margin-top:4px}label.dt{display:block;margin-top:10px}label.dt input{width:100%;margin-top:4px}
 .pl .num{text-align:right;font-weight:600;padding-right:8px}.sum{border-top:1.5px solid var(--line);margin-top:6px;padding-top:10px}
 .ph{margin-top:18px}.ph b,#psum b{color:var(--ink)}
 #psum{background:var(--soft);border-radius:14px;padding:14px 16px;margin-top:14px}#psum p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:4px 0;font-variant-numeric:tabular-nums}#psum h3{margin:0 0 8px;font-size:16px}#psum .psg{margin-top:10px;font-weight:700;color:var(--ink)}#psum .sub{font-weight:600;border-bottom:1px solid var(--line);padding-bottom:6px}#psum .sub b{font-weight:700}#psum hr{border:0;border-top:1px solid var(--line);margin:10px 0}#psum small{display:block;margin-top:4px}
@@ -88,8 +89,9 @@ dialog form{display:grid;gap:12px}dialog h2{margin:0}
       <div class="seg" id="kind"><button type="button" data-k="out" aria-pressed="true">Трата</button><button type="button" data-k="in" aria-pressed="false">Доход</button></div>
       <input id="amt" inputmode="decimal" placeholder="0.00" aria-label="Сумма в долларах">
       <div class="cats" id="cats"></div>
+      <label class="memo">Что это<input id="memo" placeholder="например, молоко и хлеб" maxlength="80"></label>
       <button class="go" id="save">Добавить</button>
-      <div class="pair"><label>Дата<input type="date" id="date"></label><label>Заметка<input id="memo" placeholder="не обязательно" maxlength="80"></label></div>
+      <label class="dt">Дата<input type="date" id="date"></label>
       <div class="seg" id="who"></div>
     </form>
     <h2 id="dayh">Сегодня</h2><ul id="day"></ul>
@@ -180,8 +182,8 @@ const isOut=t=>t.kind!=='in'&&t.kind!=='work';
 const payMin=()=>{const a=[S.pay?.p1,S.pay?.p2].map(N).filter(v=>v>0);return a.length?Math.min(...a)/2:0};
 const isPay=t=>t.kind==='in'&&N(t.amount)>=payMin();
 const wait=t=>t.kind==='in'&&!!t.date&&t.date>today();
-const line=t=>{const i=t.kind==='in',tm=t.ts?new Date(N(t.ts)):null,hm=tm?pad(tm.getHours())+':'+pad(tm.getMinutes()):'',s=[t.date?dname(t.date)+(hm&&tm.toISOString&&(tm.getFullYear()+'-'+pad(tm.getMonth()+1)+'-'+pad(tm.getDate()))===t.date?', '+hm:''):MN[mi(t.month)].toLowerCase()+', без числа',wait(t)?'ещё не пришло':'',t.kind==='work'?(t.back?'вернули':'ждём возврата'):i?'':t.memo,ppl()[t.who]].filter(Boolean).join(' · ');
- return `<li><button class="tx" data-tx="${esc(t.id)}" data-m="${esc(t.month)}"><span>${esc(i?t.memo||'Доход':t.kind==='work'?t.memo||'Рабочая трата':cname(t.cat))}<small>${esc(s)}</small></span><b>${i?'+':''}${$$(N(t.amount))}</b></button></li>`};
+const line=t=>{const i=t.kind==='in',tm=t.ts?new Date(N(t.ts)):null,hm=tm?pad(tm.getHours())+':'+pad(tm.getMinutes()):'',s=[t.date?dname(t.date)+(hm&&tm.toISOString&&(tm.getFullYear()+'-'+pad(tm.getMonth()+1)+'-'+pad(tm.getDate()))===t.date?', '+hm:''):MN[mi(t.month)].toLowerCase()+', без числа',wait(t)?'ещё не пришло':'',t.kind==='work'?(t.back?'вернули':'ждём возврата'):i?'':t.memo?cname(t.cat):'',ppl()[t.who]].filter(Boolean).join(' · ');
+ return `<li><button class="tx" data-tx="${esc(t.id)}" data-m="${esc(t.month)}"><span>${esc(i?t.memo||'Доход':t.kind==='work'?t.memo||'Рабочая трата':t.memo||cname(t.cat))}<small>${esc(s)}</small></span><b>${i?'+':''}${$$(N(t.amount))}</b></button></li>`};
 
 function draw(){
  if(!S)return;
@@ -263,7 +265,7 @@ function draw(){
 function go(t){tab=t;pressKind('out');if(month!==cm()){month=cm();sub(month)}for(const b of document.querySelectorAll('nav button'))b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
  for(const k of ['add','month','plan'])$('s-'+k).hidden=!S||k!==t;scrollTo(0,0);draw()}
 const goM=m=>{month=m;sub(m);draw()};
-const pressKind=k=>{kind=k;for(const b of $('kind').children)b.setAttribute('aria-pressed',b.dataset.k===k);$('cats').hidden=k!=='out';$('memo').placeholder=k==='in'?'ЗП':k==='work'?'например, билеты':'не обязательно'};
+const pressKind=k=>{kind=k;for(const b of $('kind').children)b.setAttribute('aria-pressed',b.dataset.k===k);$('cats').hidden=k!=='out';$('memo').placeholder=k==='in'?'ЗП':k==='work'?'например, билеты':'например, молоко и хлеб'};
 
 $('prev').onclick=()=>goM(shift(month,-1));$('next').onclick=()=>goM(shift(month,1));$('past').onclick=()=>{open='';goM(month===cm()?shift(month,-1):cm());scrollTo(0,0)};
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
