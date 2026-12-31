@@ -180,7 +180,7 @@ const isOut=t=>t.kind!=='in'&&t.kind!=='work';
 const payMin=()=>{const a=[S.pay?.p1,S.pay?.p2].map(N).filter(v=>v>0);return a.length?Math.min(...a)/2:0};
 const isPay=t=>t.kind==='in'&&N(t.amount)>=payMin();
 const wait=t=>t.kind==='in'&&!!t.date&&t.date>today();
-const line=t=>{const i=t.kind==='in',s=[t.date?dname(t.date):MN[mi(t.month)].toLowerCase(),wait(t)?'ещё не пришло':'',t.kind==='work'?(t.back?'вернули':'ждём возврата'):i?'':t.memo,ppl()[t.who]].filter(Boolean).join(' · ');
+const line=t=>{const i=t.kind==='in',tm=t.ts?new Date(N(t.ts)):null,hm=tm?pad(tm.getHours())+':'+pad(tm.getMinutes()):'',s=[t.date?dname(t.date)+(hm&&tm.toISOString&&(tm.getFullYear()+'-'+pad(tm.getMonth()+1)+'-'+pad(tm.getDate()))===t.date?', '+hm:''):MN[mi(t.month)].toLowerCase()+', без числа',wait(t)?'ещё не пришло':'',t.kind==='work'?(t.back?'вернули':'ждём возврата'):i?'':t.memo,ppl()[t.who]].filter(Boolean).join(' · ');
  return `<li><button class="tx" data-tx="${esc(t.id)}" data-m="${esc(t.month)}"><span>${esc(i?t.memo||'Доход':t.kind==='work'?t.memo||'Рабочая трата':cname(t.cat))}<small>${esc(s)}</small></span><b>${i?'+':''}${$$(N(t.amount))}</b></button></li>`};
 
 function draw(){
