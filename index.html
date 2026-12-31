@@ -144,7 +144,7 @@ const shift=(m,k)=>{const d=new Date(+m.slice(0,4),+m.slice(5)-1+k,1);return d.g
 const one=s=>{s=s.replace(/[^\d.,]/g,'');if(!/\d/.test(s))return NaN;const m=s.match(/^(.*)[.,](\d{1,2})$/);return m?+((m[1].replace(/[.,]/g,'')||'0')+'.'+m[2]):+s.replace(/[.,]/g,'')};
 const parse=s=>r2(String(s).split('+').filter(x=>x.trim()).reduce((a,x)=>a+one(x),0));
 let db,S=null,tab='add',month=today().slice(0,7),kind='out',cat='',who='',open='',edit=null,dirtyDate=false,tt;
-const tx={},subs={},loanTx={list:[]};let wishes=[];
+const tx={},subs={},loanTx={list:[]},intTx={list:[]};let wishes=[];
 try{who=localStorage.getItem('who')||''}catch{}
 
 const toast=(m,undo)=>{const t=$('toast'),b=t.lastElementChild;t.firstElementChild.textContent=m;b.hidden=!undo;b.onclick=()=>{t.hidden=true;undo()};t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,6000)};
@@ -194,20 +194,20 @@ function draw(){
  const L2=[...list(pm),...LC],late=pd.length===2&&(nx.getDate()<=pd[0][1]+3?nx.getMonth()!==mo&&!got(0,pd[1]):!got(0,pd[0])),pays=[...new Set(L2.filter(t=>isPay(t)&&t.date&&!wait(t)).map(t=>t.date))].sort(),
   st=late?today():pays.at(-1)||cm()+'-01',curT=L2.filter(t=>isOut(t)&&t.date&&t.date>=st),old=L2.some(t=>isOut(t)&&!t.date&&t.month===st.slice(0,7)),ps=old?st.slice(0,7)+'-01':pays.filter(d=>d<st).at(-1)||'',
   prevT=ps?L2.filter(t=>isOut(t)&&(t.date?t.date>=ps&&t.date<st:old&&t.month===ps.slice(0,7))):[],
-  tot=T=>T.filter(t=>t.cat!=='credit').reduce((a,t)=>a+N(t.amount),0),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),
+  tot=T=>T.filter(t=>t.cat!=='credit'&&t.cat!=='interest').reduce((a,t)=>a+N(t.amount),0),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()),
   span=(x,z)=>'Потрачено '+(x.slice(0,7)===z.slice(0,7)?+x.slice(8)+'–':+x.slice(8)+' '+MG[mi(x.slice(0,7))].slice(0,3)+' – ')+ +z.slice(8)+' '+(x.slice(0,7)===z.slice(0,7)?MG[mi(z.slice(0,7))]:MG[mi(z.slice(0,7))].slice(0,3));
  // на жизнь: план без квартиры, счетов и кредита, отдельно на каждый период между ЗП; ниже — когда и сколько придёт
  const show=card!==null&&pd.length===2&&N(S.pay?.p1)&&N(S.pay?.p2);$('can').hidden=true;$('inc').hidden=!show;
  if(show){
-  const FIX=['rent','phone','net','ins','credit'],life=f=>cats().filter(c=>!FIX.includes(c.id)).reduce((x,c)=>x+N(c[f]),0),
+  const FIX=['rent','phone','net','ins','credit','interest'],life=f=>cats().filter(c=>!FIX.includes(c.id)).reduce((x,c)=>x+N(c[f]),0),
    ym=(k,v)=>new Date(nx.getFullYear(),nx.getMonth()+k,v),a=pd[0][1],b=pd[1][1],dm=d=>d.getDate()+' '+MG[d.getMonth()],per=(x,z)=>'С '+(x.getMonth()===z.getMonth()?x.getDate():dm(x))+' до '+dm(z),first=nx.getDate()<=a+3,
    used=curT.filter(t=>!FIX.includes(t.cat)).reduce((x,t)=>x+N(t.amount),0),li=first?[life('p2'),life('p1')]:[life('p1'),life('p2')],
    row=(n,v)=>`<div><span>${n}</span><b>${v}</b></div>`;
   $('can').innerHTML='<strong>На жизнь тратить не больше</strong>'+row('До '+dm(nx),$$(li[0]))+`<small class="${used>li[0]?'over':''}">${used>li[0]?'Потрачено '+$$(used)+', больше на '+$$(used-li[0]):'Уже потрачено на жизнь '+$$(used)}</small>`+row(first?per(ym(0,a),ym(0,b)):per(ym(0,b),ym(1,a)),$$(li[1]))+'<small>Еда, бензин, кафе, подписки. Без квартиры, счетов и кредита.</small>';
   $('inc').innerHTML='<strong>Придёт ЗП</strong>'+(first?[[ym(0,a),S.pay.p1],[ym(0,b),S.pay.p2]]:[[ym(0,b),S.pay.p2],[ym(1,a),S.pay.p1]]).map(([d,v])=>row(dm(d),'+'+$$(N(v)))).join('')}
  // из чего сложилась сумма: остаток прошлого месяца + пришло − потрачено
- const sum=f=>LC.filter(f).reduce((a,t)=>a+N(t.amount),0),mi1=sum(t=>t.kind==='in'&&!wait(t)),mr=sum(t=>t.kind==='in'&&!wait(t)&&!isPay(t)),mc=sum(t=>isOut(t)&&t.cat==='credit'),mo1=sum(isOut)-mc,mw=sum(t=>t.kind==='work'&&!t.back);
- $('eq').innerHTML=card===null||!tx[cm()]?'':[['Осталось с '+MG[mi(shift(cm(),-1))],r2(card-mi1+mo1+mc+mw),''],...(mr?[['Возвраты и другое',mr,'+']]:[]),...(mc?[['Потрачено с ЗП '+(+st.slice(8))+' '+MG[mi(st.slice(0,7))],tot(curT),'−'],['Кредит ('+MN[mi(cm())].toLowerCase()+')',mc,'−']]:[]),...(mw?[['Рабочее, ждём возврата',mw,'−']]:[])].map(([n,v,s])=>`<div><dt>${n}</dt><dd>${v?s:''}${$$(v)}</dd></div>`).join('');
+ const sum=f=>LC.filter(f).reduce((a,t)=>a+N(t.amount),0),mi1=sum(t=>t.kind==='in'&&!wait(t)),mr=sum(t=>t.kind==='in'&&!wait(t)&&!isPay(t)),mc=sum(t=>isOut(t)&&t.cat==='credit'),mp=sum(t=>isOut(t)&&t.cat==='interest'),mo1=sum(isOut)-mc-mp,mw=sum(t=>t.kind==='work'&&!t.back);
+ $('eq').innerHTML=card===null||!tx[cm()]?'':[['Осталось с '+MG[mi(shift(cm(),-1))],r2(card-mi1+mo1+mc+mp+mw),''],...(mr?[['Возвраты и другое',mr,'+']]:[]),...(mc?[['Потрачено с ЗП '+(+st.slice(8))+' '+MG[mi(st.slice(0,7))],tot(curT),'−'],['Кредит ('+MN[mi(cm())].toLowerCase()+')',mc,'−']]:[]),...(S.cats?.interest&&!S.cats.interest.hidden?[['Проценты по кредиту ('+MN[mi(cm())].toLowerCase()+')',mp,'−']]:[]),...(mw?[['Рабочее, ждём возврата',mw,'−']]:[])].map(([n,v,s])=>`<div><dt>${n}</dt><dd>${v?s:''}${$$(v)}</dd></div>`).join('');
  document.querySelector('.three').hidden=cur;
  for(const b of ['prev','next'])$(b).style.visibility=cur?'hidden':'visible';
  $('past').textContent=cur?'Посмотреть '+MN[mi(shift(month,-1))].toLowerCase():'Вернуться в '+MN[mi(cm())].toLowerCase();
@@ -221,8 +221,8 @@ function draw(){
  // месяц
  const known=new Set(C.map(c=>c.id)),extra=[...new Set(L.filter(t=>isOut(t)&&!known.has(t.cat)).map(t=>t.cat))].map(id=>({id,name:cname(id),lim:0}));
  const rows=[...C,...extra].map(c=>({...c,tx:L.filter(t=>isOut(t)&&t.cat===c.id)})).map(c=>({...c,s:r2(c.tx.reduce((a,t)=>a+N(t.amount),0))}));
- const row=(id,n,s,lim,T)=>{const o=lim&&s>lim;return `<li><button class="row ${o?'over':''}" data-o="${esc(id)}" aria-expanded="${open===id}"><span><b>${esc(n)}</b><span class="num">${$$(s)}${lim?' из '+$$(lim):''}</span></span>${lim?`<i class="bar"><i style="width:${Math.min(100,s/lim*100)}%"></i></i><small class="mut">${o?'Больше плана на '+$$(s-lim):(id==='credit'?'Осталось заплатить ':'Ещё можно ')+$$(lim-s)}</small>`:id==='_in'?'':'<small class="mut">Без лимита</small>'}</button>${open===id?`<ul class="sub">${T.map(line).join('')||'<li class="mut">Нет записей</li>'}</ul>`:''}</li>`};
- $('bars').innerHTML='<li><h2>ЗП</h2></li>'+row('_in','Пришло',inn,0,L.filter(t=>t.kind==='in'))+'<li><h2>Траты</h2></li>'+rows.filter(c=>c.id!=='credit').map(c=>row(c.id,c.name,c.s,c.lim,c.tx)).join('')+rows.filter(c=>c.id==='credit').map(c=>'<li><h2>Кредит</h2></li>'+row(c.id,'Заплатили',c.s,c.lim,c.tx)).join('');
+ const row=(id,n,s,lim,T)=>{const o=lim&&s>lim;return `<li><button class="row ${o?'over':''}" data-o="${esc(id)}" aria-expanded="${open===id}"><span><b>${esc(n)}</b><span class="num">${$$(s)}${lim?' из '+$$(lim):''}</span></span>${lim?`<i class="bar"><i style="width:${Math.min(100,s/lim*100)}%"></i></i><small class="mut">${o?'Больше плана на '+$$(s-lim):id==='credit'?'Осталось заплатить '+$$(lim-s):''}</small>`:id==='_in'?'':'<small class="mut">Без лимита</small>'}</button>${open===id?`<ul class="sub">${T.map(line).join('')||'<li class="mut">Нет записей</li>'}</ul>`:''}</li>`};
+ $('bars').innerHTML='<li><h2>ЗП</h2></li>'+row('_in','Пришло',inn,0,L.filter(t=>t.kind==='in'))+'<li><h2>Траты</h2></li>'+rows.filter(c=>c.id!=='credit'&&c.id!=='interest').map(c=>row(c.id,c.name,c.s,c.lim,c.tx)).join('')+rows.filter(c=>c.id==='credit').map(c=>'<li><h2>Кредит</h2></li>'+row(c.id,'Заплатили',c.s,c.lim,c.tx)).join('')+rows.filter(c=>c.id==='interest').map(c=>row(c.id,'Проценты',c.s,0,c.tx)).join('');
  const W=L.filter(t=>t.kind==='work'),ow=W.filter(t=>!t.back).reduce((a,t)=>a+N(t.amount),0);
  $('work').hidden=!W.length;$('work').innerHTML='<h2>Рабочее, не в бюджете</h2><p class="mut">'+(ow?'Ждём возврата: '+$$(ow):'Всё вернули.')+'</p><ul>'+W.map(line).join('')+'</ul>';
  // план
@@ -235,7 +235,7 @@ function draw(){
   const res=v=>[v<0?'Не хватает':'Останется',$$(Math.abs(v))],a1=r2(N(p.p1)-s1),a2=r2(N(p.p2)-s2),all=r2(a1+a2),pr=(n,v,c='')=>`<p class="${c}"><span>${n}</span><b>${v}</b></p>`;
   $('psum').innerHTML=pr('ЗП за месяц',$$(N(p.p1)+N(p.p2)))+pr('Траты за месяц',$$(s1+s2))+pr(...res(all),'tot'+(all<0?' over':''))+[a1,a2].map((v,k)=>{const [n,x]=res(v);return `<p class="mut"><span>${$('h'+(k+1)).textContent}</span><span>${n.toLowerCase()} ${x}</span></p>`}).join('');
   const T=N(S.loan?.total),paid=loanTx.list.reduce((a,t)=>a+N(t.amount),0),rest=Math.max(0,T-paid),lc=S.cats?.credit,pm=N(lc?.p1)+N(lc?.p2);
-  $('loan').innerHTML=`<div class="row"><span><b>Осталось выплатить</b><span class="num">${$$(rest)}</span></span><i class="bar"><i style="width:${T?Math.min(100,paid/T*100):0}%"></i></i><small class="mut">Выплачено ${$$(paid)} из ${$$(T)}. ${rest&&pm?`По ${$$(pm)} в месяц: ещё ${Math.ceil(rest/pm)} мес., без учёта процентов.`:''}</small></div>`;
+  $('loan').innerHTML=`<div class="row"><span><b>Осталось выплатить</b><span class="num">${$$(rest)}</span></span><i class="bar"><i style="width:${T?Math.min(100,paid/T*100):0}%"></i></i><small class="mut">Выплачено ${$$(paid)} из ${$$(T)}. ${rest&&pm?`По ${$$(pm)} в месяц: ещё ${Math.ceil(rest/pm)} мес., без учёта процентов.`:''}${intTx.list.length?` Проценты заплачено всего ${$$(intTx.list.reduce((a,t)=>a+N(t.amount),0))}.`:''}</small></div>`;
   $('ltotal').value=T||'';
   $('wishes').innerHTML=wishes.map(w=>`<div class="wish"><input id="w-${esc(w.id)}-n" data-w="${esc(w.id)}" data-f="name" value="${esc(w.name)}" placeholder="Что купить" aria-label="Возможная трата"><input id="w-${esc(w.id)}-c" data-w="${esc(w.id)}" data-f="cost" value="${esc(w.cost)}" placeholder="Сколько" aria-label="Готовы потратить"><button data-dw="${esc(w.id)}" aria-label="Убрать ${esc(w.name)}">✕</button></div>`).join('')||'<p class="mut">Список пуст.</p>';
   $('people').innerHTML=Object.entries(ppl()).map(([k,n])=>`<input id="who-${esc(k)}" data-n="${esc(k)}" value="${esc(n)}" maxlength="20" aria-label="Имя">`).join('');
@@ -304,9 +304,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&db){const
  if(!who){const u=await claude.use('user');who=await u?.isOwner()?'a':'b'}
  db.doc('settings/main').onSnapshot(d=>{
   if(!d.exists){if(d.metadata.fromCache)return;$('gate').hidden=true;$('impbox').hidden=false;$('left').textContent='–';return}
-  const first=!S;S=d.data();$('gate').hidden=true;$('impbox').hidden=true;first?go(tab):draw()},()=>{$('gate').hidden=false;$('gate').textContent='Нет доступа к данным. Обновите страницу.'});
+  const first=!S;S=d.data();if(S.cats&&!S.cats.interest&&!d.metadata.fromCache)set({cats:{interest:{name:'Проценты по кредиту',p1:0,p2:0,ord:N(S.cats.credit?.ord)+0.5}}});$('gate').hidden=true;$('impbox').hidden=true;first?go(tab):draw()},()=>{$('gate').hidden=false;$('gate').textContent='Нет доступа к данным. Обновите страницу.'});
  sub(month);
  db.collection('tx').where('cat','==','credit').limit(1000).onSnapshot(q=>{loanTx.list=q.docs.map(d=>d.data());draw()},()=>{});
+ db.collection('tx').where('cat','==','interest').limit(1000).onSnapshot(q=>{intTx.list=q.docs.map(d=>d.data());draw()},()=>{});
  db.collection('wishes').orderBy('ts').onSnapshot(q=>{wishes=q.docs.map(d=>({id:d.id,...d.data()}));draw()},()=>{});
 })();
 }
